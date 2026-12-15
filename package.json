@@ -1,0 +1,15 @@
+{
+  "name": "loopie-cut",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cut, loop, and download any YouTube moment with an on-page timeline—ad-free loop timing, MP4 & MP3 export.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true});require('fs').rmSync('release',{recursive:true,force:true})\""
+  },
+  "devDependencies": {
+    "archiver": "^7.0.1",
+    "esbuild": "^0.25.0",
+    "html-minifier-terser": "^7.2.0"
+  }
+}
