@@ -1,0 +1,23 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-15
+
+### Added
+
+- Precision YouTube segment looping (`simpleLoop`) supporting seconds (`16`, `364`) and `mm:ss` / `hh:mm:ss` (`0:16`, `6:04`) formats, with quick **Now** buttons in the extension popup.
+- Ad-aware loop timing that monitors `#movie_player` (`ad-showing` / `ad-interrupting`), pauses the loop timer during ads, and resumes automatically once the main video returns.
+- Playback rate awareness so loop intervals scale automatically with YouTube's active `playbackRate`.
+- On-page timeline editor injected below the YouTube player (`ytd-watch-flexy #below`) with Light/Dark theme adaptation, draggable Start/End handles and selection window, live playhead, **Set Start**, **Set End**, **Reset**, **Hide / Show**, and **Loop this segment** controls.
+- Client-side **Video (MP4 / WebM)** segment export matching YouTube's active resolution (up to 4K, adaptive bitrate up to 35 Mbps) with live `0%–100%` progress and player/shortcut locking during capture.
+- Client-side **Audio (MP3)** segment export encoding 192 kbps `.mp3` files locally using bundled `lamejs`.
+- Multi-language UI (`i18n`) supporting **English (`en`)**, **Tiếng Việt (`vi`)**, and **中文 (`zh`)** with automatic browser language detection (`Auto (Browser)`), modularized locale files under `utils/locales/`, and live sync across open YouTube tabs.
+- Popup persistence via `chrome.storage.local` (`showTimelineUI`, `loopieLanguage`, and loop inputs).
+- Automated extension build and ZIP packaging pipeline (`scripts/build.mjs`, `npm run build`, `npm run clean`) outputting minified `dist/` and `release/loopie-cut-v1.0.0.zip` with SHA-256 verification.
+- Product landing page with an interactive timeline demo on the `docs` branch (`https://andyngojs.github.io/loopie-cut/`).
