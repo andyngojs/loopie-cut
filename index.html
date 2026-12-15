@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LoopieCut</title>
+    <link rel="stylesheet" href="assets/css/styles.css" />
+  </head>
+  <body>
+    <main class="looper">
+      <header class="looper__header">
+        <div class="looper__heading">
+          <h1 class="looper__title">LoopieCut</h1>
+          <p class="looper__subtitle" data-i18n="popupSubtitle">
+            Cut, loop &amp; export YouTube clips
+          </p>
+        </div>
+        <span
+          id="statusBadge"
+          class="looper__status looper__status--idle"
+          data-i18n="statusIdle"
+        >
+          Idle
+        </span>
+      </header>
+
+      <form id="loopForm" class="looper__form" novalidate>
+        <div class="looper__field">
+          <label
+            class="looper__label"
+            for="startTime"
+            data-i18n="startTimeLabel"
+          >
+            Start time
+          </label>
+          <div class="looper__input-group">
+            <input
+              id="startTime"
+              name="startTime"
+              class="looper__input"
+              type="text"
+              inputmode="text"
+              placeholder="0:16 or 16"
+              data-i18n-placeholder="startPlaceholder"
+              autocomplete="off"
+              required
+            />
+            <button
+              type="button"
+              id="setStartCurrent"
+              class="btn btn--ghost"
+              title="Use current video time"
+              data-i18n="nowBtn"
+              data-i18n-title="nowBtnTitle"
+            >
+              Now
+            </button>
+          </div>
+        </div>
+
+        <div class="looper__field">
+          <label class="looper__label" for="endTime" data-i18n="endTimeLabel">
+            End time
+          </label>
+          <div class="looper__input-group">
+            <input
+              id="endTime"
+              name="endTime"
+              class="looper__input"
+              type="text"
+              inputmode="text"
+              placeholder="6:04 or 364"
+              data-i18n-placeholder="endPlaceholder"
+              autocomplete="off"
+              required
+            />
+            <button
+              type="button"
+              id="setEndCurrent"
+              class="btn btn--ghost"
+              title="Use current video time"
+              data-i18n="nowBtn"
+              data-i18n-title="nowBtnTitle"
+            >
+              Now
+            </button>
+          </div>
+        </div>
+
+        <p class="looper__hint">
+          <span data-i18n="formatHintPrefix">Format: seconds (</span
+          ><code class="looper__code">16</code
+          ><span data-i18n="formatHintMiddle">) or</span>
+          <code class="looper__code">mm:ss</code> /
+          <code class="looper__code">hh:mm:ss</code>
+        </p>
+
+        <div class="looper__setting">
+          <label class="looper__switch" for="timelineToggle">
+            <span class="looper__switch-label" data-i18n="onPageTimelineLabel">
+              On-page timeline UI
+            </span>
+            <input
+              id="timelineToggle"
+              class="looper__switch-input"
+              type="checkbox"
+              checked
+            />
+            <span class="looper__switch-slider" aria-hidden="true"></span>
+          </label>
+        </div>
+
+        <div class="looper__setting">
+          <div class="looper__setting-row">
+            <label
+              class="looper__switch-label"
+              for="languageSelect"
+              data-i18n="languageLabel"
+            >
+              Language
+            </label>
+            <select id="languageSelect" class="looper__select">
+              <option value="auto" data-i18n="langAuto">Auto (Browser)</option>
+              <option value="en" data-i18n="langEn">English</option>
+              <option value="vi" data-i18n="langVi">Tiếng Việt</option>
+            </select>
+          </div>
+        </div>
+
+        <div
+          id="message"
+          class="looper__message"
+          role="status"
+          aria-live="polite"
+        ></div>
+
+        <div class="looper__actions">
+          <button
+            type="submit"
+            id="startBtn"
+            class="btn btn--primary"
+            data-i18n="startLoopBtn"
+          >
+            Start Loop
+          </button>
+          <button
+            type="button"
+            id="stopBtn"
+            class="btn btn--secondary"
+            data-i18n="stopBtn"
+            disabled
+          >
+            Stop
+          </button>
+        </div>
+      </form>
+
+      <footer class="looper__footer">
+        <span class="looper__copyright"
+          >© 2026
+          <a
+            class="looper__credit-link"
+            href="https://github.com/andyngojs"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Andy
+          </a>
+        </span>
+      </footer>
+    </main>
+
+    <script src="utils/i18n.js"></script>
+    <script src="utils/helpers.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

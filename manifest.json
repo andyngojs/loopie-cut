@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "LoopieCut",
+  "version": "1.0.0",
+  "description": "Cut, loop, and download any YouTube moment with an on-page timeline—ad-free loop timing, MP4 & MP3 export.",
+  "permissions": ["storage"],
+  "icons": {
+    "16": "assets/icons/icon16.png",
+    "32": "assets/icons/icon32.png",
+    "48": "assets/icons/icon48.png",
+    "128": "assets/icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "index.html",
+    "default_title": "LoopieCut",
+    "default_icon": {
+      "16": "assets/icons/icon16.png",
+      "32": "assets/icons/icon32.png",
+      "48": "assets/icons/icon48.png",
+      "128": "assets/icons/icon128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://*.youtube.com/*"],
+      "css": ["assets/css/timeline.css"],
+      "js": [
+        "vendor/lame.min.js",
+        "utils/i18n.js",
+        "utils/helpers.js",
+        "content.js",
+        "segment-downloader.js",
+        "timeline-ui.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
