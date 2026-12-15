@@ -26,6 +26,9 @@
       "css": ["assets/css/timeline.css"],
       "js": [
         "vendor/lame.min.js",
+        "utils/locales/en.js",
+        "utils/locales/vi.js",
+        "utils/locales/zh.js",
         "utils/i18n.js",
         "utils/helpers.js",
         "content.js",

@@ -2,7 +2,7 @@
 
 > Cut, loop, and download any YouTube moment with an on-page timeline—ad-free loop timing, MP4 & MP3 export.
 
-A Manifest V3 Chrome Extension that lets you **trim**, **loop**, and **download (MP4 / MP3)** any segment of a YouTube video directly below the player or from the extension popup.
+A Chrome Extension that lets you **trim**, **loop**, and **download (MP4 / MP3)** any segment of a YouTube video directly below the player or from the extension popup.
 
 ---
 
