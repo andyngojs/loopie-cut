@@ -608,8 +608,10 @@
     };
 
     if (mode === "start") {
+      looper.setPreviewing?.(true);
       ui.handleStart.classList.add(CSS_CLASSES.handleDragging);
     } else if (mode === "end") {
+      looper.setPreviewing?.(true);
       ui.handleEnd.classList.add(CSS_CLASSES.handleDragging);
     }
   }
@@ -662,6 +664,7 @@
     ui.handleStart.classList.remove(CSS_CLASSES.handleDragging);
     ui.handleEnd.classList.remove(CSS_CLASSES.handleDragging);
     dragState = null;
+    looper.setPreviewing?.(false);
 
     // If a loop is already running, immediately adopt the adjusted range
     if (state.activeLoop) {
@@ -675,7 +678,15 @@
     if (state.isAdPlaying || !state.duration) return;
     if (event.target !== ui.track) return;
 
-    const targetTime = clientXToTime(event.clientX);
+    let targetTime = clientXToTime(event.clientX);
+    if (
+      state.activeLoop &&
+      (targetTime < state.activeLoop.startTime ||
+        targetTime >= state.activeLoop.endTime)
+    ) {
+      targetTime = state.activeLoop.startTime;
+    }
+
     looper.seekTo(targetTime);
     state.currentTime = targetTime;
     renderPlayhead();

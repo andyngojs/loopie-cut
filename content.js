@@ -4,11 +4,14 @@
 
   const MIN_LOOP_DELAY_MS = 50;
   const AD_END_SETTLE_MS = 200;
+  const BOUNDARY_TOLERANCE_SEC = 0.25;
+  const ENFORCE_COOLDOWN_MS = 180;
 
   const MESSAGE_TYPES = {
     GET_STATUS: "GET_STATUS",
     START_LOOP: "START_LOOP",
     STOP_LOOP: "STOP_LOOP",
+    STATE_CHANGED: "STATE_CHANGED",
   };
 
   let loopTimerId = null;
@@ -19,6 +22,9 @@
 
   let adObserver = null;
   let observedPlayerEl = null;
+  let boundVideoEl = null;
+  let isPreviewing = false;
+  let lastEnforcedSeekAt = 0;
 
   const stateListeners = new Set();
 
@@ -110,6 +116,18 @@
         console.warn("Segment Looper listener error:", err);
       }
     });
+
+    try {
+      const maybePromise = chrome.runtime.sendMessage({
+        type: MESSAGE_TYPES.STATE_CHANGED,
+        status,
+      });
+      if (maybePromise && typeof maybePromise.catch === "function") {
+        maybePromise.catch(() => {});
+      }
+    } catch {
+      // Popup may not be open; ignore when there is no receiver
+    }
   }
 
   function subscribe(listener) {
@@ -136,9 +154,114 @@
     }
   }
 
+  function getLoopTolerance(startTime, endTime) {
+    return Math.min(
+      BOUNDARY_TOLERANCE_SEC,
+      Math.max((endTime - startTime) / 4, 0.05),
+    );
+  }
+
+  function scheduleLoopTimer(startTime, endTime, currentTime, player) {
+    if (loopTimerId !== null) {
+      clearTimeout(loopTimerId);
+      loopTimerId = null;
+    }
+
+    const remaining =
+      Number.isFinite(currentTime) &&
+      currentTime >= startTime &&
+      currentTime < endTime
+        ? endTime - currentTime
+        : endTime - startTime;
+
+    const playbackRate = player.getPlaybackRate() || 1;
+    const delayMs = Math.max(
+      (remaining / playbackRate) * 1000,
+      MIN_LOOP_DELAY_MS,
+    );
+
+    const formattedDelay = globalThis.SegmentLooperUtils
+      ? globalThis.SegmentLooperUtils.formatFilenameTime(delayMs / 1000)
+      : `${Math.round(delayMs / 1000)}s`;
+    console.log(`⏱️ Next loop in ${formattedDelay}`);
+    loopTimerId = setTimeout(() => {
+      if (!activeLoop) return;
+      simpleLoop(startTime, endTime);
+    }, delayMs);
+  }
+
+  function enforceLoopBounds({ fromSeek = false } = {}) {
+    if (!activeLoop || isAdPlaying() || isPreviewing) return;
+
+    const player = getPlayer();
+    if (!player) return;
+
+    const currentTime = player.getCurrentTime();
+    if (!Number.isFinite(currentTime)) return;
+
+    const { startTime, endTime } = activeLoop;
+    const tolerance = getLoopTolerance(startTime, endTime);
+    const beforeStart = currentTime < startTime - tolerance;
+    const afterEnd = fromSeek
+      ? currentTime >= endTime - tolerance
+      : currentTime >= endTime;
+
+    if (beforeStart || afterEnd) {
+      const now = Date.now();
+      if (now - lastEnforcedSeekAt < ENFORCE_COOLDOWN_MS) return;
+      lastEnforcedSeekAt = now;
+      player.seekTo(startTime);
+      scheduleLoopTimer(startTime, endTime, startTime, player);
+      return;
+    }
+
+    if (fromSeek) {
+      scheduleLoopTimer(startTime, endTime, currentTime, player);
+    }
+  }
+
+  function handleVideoSeek() {
+    enforceLoopBounds({ fromSeek: true });
+  }
+
+  function handleVideoTimeUpdate() {
+    enforceLoopBounds({ fromSeek: false });
+  }
+
+  function handleVideoRateChange() {
+    if (!activeLoop || isAdPlaying() || isPreviewing) return;
+    const player = getPlayer();
+    if (!player) return;
+    scheduleLoopTimer(
+      activeLoop.startTime,
+      activeLoop.endTime,
+      player.getCurrentTime(),
+      player,
+    );
+  }
+
+  function ensureVideoListeners() {
+    const video = getVideoElement();
+    if (!video || video === boundVideoEl) return;
+
+    if (boundVideoEl) {
+      boundVideoEl.removeEventListener("seeking", handleVideoSeek);
+      boundVideoEl.removeEventListener("seeked", handleVideoSeek);
+      boundVideoEl.removeEventListener("timeupdate", handleVideoTimeUpdate);
+      boundVideoEl.removeEventListener("ratechange", handleVideoRateChange);
+    }
+
+    boundVideoEl = video;
+    boundVideoEl.addEventListener("seeking", handleVideoSeek);
+    boundVideoEl.addEventListener("seeked", handleVideoSeek);
+    boundVideoEl.addEventListener("timeupdate", handleVideoTimeUpdate);
+    boundVideoEl.addEventListener("ratechange", handleVideoRateChange);
+  }
+
   function simpleLoop(startTime, endTime) {
     console.log("🔁 Start running loop");
     ensureAdObserver();
+    ensureVideoListeners();
 
     const player = getPlayer();
     if (!player) {
@@ -164,28 +287,15 @@
     }
 
     const currentTime = player.getCurrentTime();
-    let suitableTimeout = endTime - startTime;
+    const tolerance = getLoopTolerance(startTime, endTime);
 
-    if (currentTime <= startTime || currentTime > endTime) {
+    if (currentTime < startTime - tolerance || currentTime >= endTime) {
+      lastEnforcedSeekAt = Date.now();
       player.seekTo(startTime);
+      scheduleLoopTimer(startTime, endTime, startTime, player);
     } else {
-      suitableTimeout = endTime - currentTime;
+      scheduleLoopTimer(startTime, endTime, currentTime, player);
     }
-
-    const playbackRate = player.getPlaybackRate() || 1;
-    const delayMs = Math.max(
-      (suitableTimeout / playbackRate) * 1000,
-      MIN_LOOP_DELAY_MS,
-    );
-
-    const formattedDelay = globalThis.SegmentLooperUtils
-      ? globalThis.SegmentLooperUtils.formatFilenameTime(delayMs / 1000)
-      : `${Math.round(delayMs / 1000)}s`;
-    console.log(`⏱️ Next loop in ${formattedDelay}`);
-    loopTimerId = setTimeout(() => {
-      if (!activeLoop) return;
-      simpleLoop(startTime, endTime);
-    }, delayMs);
 
     notifyStateChange();
 
@@ -304,6 +414,7 @@
       stopLoop();
     }
     ensureAdObserver();
+    ensureVideoListeners();
   });
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
@@ -333,9 +444,13 @@
       return { ok: true, activeLoop: null };
     },
     seekTo,
+    setPreviewing: (value) => {
+      isPreviewing = Boolean(value);
+    },
     isAdPlaying,
     subscribe,
   };
 
   ensureAdObserver();
+  ensureVideoListeners();
 })();

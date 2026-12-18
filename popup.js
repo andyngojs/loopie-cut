@@ -10,6 +10,7 @@ const MESSAGE_TYPES = {
   GET_STATUS: "GET_STATUS",
   START_LOOP: "START_LOOP",
   STOP_LOOP: "STOP_LOOP",
+  STATE_CHANGED: "STATE_CHANGED",
 };
 
 const CSS_CLASSES = {
@@ -17,6 +18,9 @@ const CSS_CLASSES = {
   statusIdle: "looper__status--idle",
   statusActive: "looper__status--active",
   statusPaused: "looper__status--paused",
+  btnBase: "btn",
+  btnPrimary: "btn--primary",
+  btnStop: "btn--stop",
   messageBase: "looper__message",
   messageModifier: {
     info: "looper__message--info",
@@ -33,13 +37,14 @@ const dom = {
   setEndCurrentBtn: document.getElementById("setEndCurrent"),
   timelineToggle: document.getElementById("timelineToggle"),
   languageSelect: document.getElementById("languageSelect"),
-  startBtn: document.getElementById("startBtn"),
-  stopBtn: document.getElementById("stopBtn"),
+  loopBtn: document.getElementById("loopBtn"),
   statusBadge: document.getElementById("statusBadge"),
   messageEl: document.getElementById("message"),
 };
 
 let videoDuration = NaN;
+let activeLoopState = null;
+let activeTabId = null;
 
 function renderMessage(text, variant = "info") {
   dom.messageEl.textContent = text;
@@ -53,28 +58,32 @@ function renderMessage(text, variant = "info") {
 }
 
 function renderLoopState(activeLoop, { isAdPlaying = false } = {}) {
-  if (activeLoop && isAdPlaying) {
+  activeLoopState = activeLoop || null;
+
+  if (activeLoopState && isAdPlaying) {
     dom.statusBadge.textContent = t("statusPausedAd");
     dom.statusBadge.className = `${CSS_CLASSES.statusBase} ${CSS_CLASSES.statusPaused}`;
-    dom.stopBtn.disabled = false;
+    dom.loopBtn.textContent = t("stopLoopBtn");
+    dom.loopBtn.className = `${CSS_CLASSES.btnBase} ${CSS_CLASSES.btnStop}`;
     renderMessage(
       t("msgAdWillLoop", {
-        start: formatTime(activeLoop.startTime),
-        end: formatTime(activeLoop.endTime),
+        start: formatTime(activeLoopState.startTime),
+        end: formatTime(activeLoopState.endTime),
       }),
       "info"
     );
     return;
   }
 
-  if (activeLoop) {
+  if (activeLoopState) {
     dom.statusBadge.textContent = t("statusLooping");
     dom.statusBadge.className = `${CSS_CLASSES.statusBase} ${CSS_CLASSES.statusActive}`;
-    dom.stopBtn.disabled = false;
+    dom.loopBtn.textContent = t("stopLoopBtn");
+    dom.loopBtn.className = `${CSS_CLASSES.btnBase} ${CSS_CLASSES.btnStop}`;
     renderMessage(
       t("msgLoopingRange", {
-        start: formatTime(activeLoop.startTime),
-        end: formatTime(activeLoop.endTime),
+        start: formatTime(activeLoopState.startTime),
+        end: formatTime(activeLoopState.endTime),
       }),
       "success"
     );
@@ -83,11 +92,12 @@ function renderLoopState(activeLoop, { isAdPlaying = false } = {}) {
 
   dom.statusBadge.textContent = t("statusIdle");
   dom.statusBadge.className = `${CSS_CLASSES.statusBase} ${CSS_CLASSES.statusIdle}`;
-  dom.stopBtn.disabled = true;
+  dom.loopBtn.textContent = t("loopSegmentBtn");
+  dom.loopBtn.className = `${CSS_CLASSES.btnBase} ${CSS_CLASSES.btnPrimary}`;
 }
 
 function setControlsEnabled(enabled) {
-  dom.startBtn.disabled = !enabled;
+  dom.loopBtn.disabled = !enabled;
   dom.setStartCurrentBtn.disabled = !enabled;
   dom.setEndCurrentBtn.disabled = !enabled;
 }
@@ -150,37 +160,43 @@ async function saveLanguagePreference(preference) {
 async function sendToActiveTab(payload) {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id) {
+    activeTabId = null;
     throw new Error("No active tab found.");
   }
+  activeTabId = tab.id;
   return await chrome.tabs.sendMessage(tab.id, payload);
+}
+
+function applyTabStatus(response) {
+  if (!response?.hasPlayer) {
+    setControlsEnabled(false);
+    renderLoopState(null);
+    renderMessage(t("msgOpenVideo"), "error");
+    return;
+  }
+
+  videoDuration = response.isAdPlaying ? NaN : Number(response.duration);
+  setControlsEnabled(true);
+
+  if (response.activeLoop) {
+    dom.startInput.value = formatTime(response.activeLoop.startTime);
+    dom.endInput.value = formatTime(response.activeLoop.endTime);
+    renderLoopState(response.activeLoop, {
+      isAdPlaying: Boolean(response.isAdPlaying),
+    });
+  } else if (response.isAdPlaying) {
+    renderLoopState(null);
+    renderMessage(t("msgAdCanSetLoop"), "info");
+  } else {
+    renderLoopState(null);
+    renderMessage("");
+  }
 }
 
 async function refreshTabStatus() {
   try {
     const response = await sendToActiveTab({ type: MESSAGE_TYPES.GET_STATUS });
-    if (!response?.hasPlayer) {
-      setControlsEnabled(false);
-      renderLoopState(null);
-      renderMessage(t("msgOpenVideo"), "error");
-      return;
-    }
-
-    videoDuration = response.isAdPlaying ? NaN : Number(response.duration);
-    setControlsEnabled(true);
-
-    if (response.activeLoop) {
-      dom.startInput.value = formatTime(response.activeLoop.startTime);
-      dom.endInput.value = formatTime(response.activeLoop.endTime);
-      renderLoopState(response.activeLoop, {
-        isAdPlaying: Boolean(response.isAdPlaying),
-      });
-    } else if (response.isAdPlaying) {
-      renderLoopState(null);
-      renderMessage(t("msgAdCanSetLoop"), "info");
-    } else {
-      renderLoopState(null);
-      renderMessage("");
-    }
+    applyTabStatus(response);
   } catch {
     setControlsEnabled(false);
     renderLoopState(null);
@@ -247,6 +263,11 @@ function validateRange(startTime, endTime) {
 async function handleFormSubmit(event) {
   event.preventDefault();
 
+  if (activeLoopState) {
+    await handleStopClick();
+    return;
+  }
+
   const startTime = parseTime(dom.startInput.value);
   const endTime = parseTime(dom.endInput.value);
   const validation = validateRange(startTime, endTime);
@@ -289,6 +310,12 @@ async function handleStopClick() {
   }
 }
 
+chrome.runtime.onMessage.addListener((message, sender) => {
+  if (message?.type !== MESSAGE_TYPES.STATE_CHANGED) return;
+  if (activeTabId !== null && sender.tab?.id !== activeTabId) return;
+  applyTabStatus(message.status);
+});
+
 dom.startInput.addEventListener("input", () => void saveInputs());
 dom.endInput.addEventListener("input", () => void saveInputs());
 dom.timelineToggle.addEventListener("change", (event) => {
@@ -300,7 +327,6 @@ dom.languageSelect.addEventListener("change", (event) => {
 dom.setStartCurrentBtn.addEventListener("click", () => void fillWithCurrentTime(dom.startInput));
 dom.setEndCurrentBtn.addEventListener("click", () => void fillWithCurrentTime(dom.endInput));
 dom.form.addEventListener("submit", (event) => void handleFormSubmit(event));
-dom.stopBtn.addEventListener("click", () => void handleStopClick());
 
 blockContextMenuAndInspect(document);
 
