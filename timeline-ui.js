@@ -3,6 +3,7 @@
   const looper = window.__segmentLooper;
   const downloader = window.__segmentDownloader;
   const storyboardUI = globalThis.LoopieStoryboardUI;
+  const captionUI = globalThis.LoopieCaptionUI;
   const zoomUtil = globalThis.LoopieTimelineZoom;
   const utils = globalThis.SegmentLooperUtils;
   const i18n = globalThis.LoopieI18n;
@@ -159,6 +160,16 @@
             <span class="yt-looper__status yt-looper__status--idle" data-ref="statusBadge">Idle</span>
           </div>
           <div class="yt-looper__header-actions">
+            <button
+              type="button"
+              class="yt-looper__btn yt-looper__btn--cc"
+              data-ref="captionBtn"
+              title="${t("captionBtnTitle")}"
+              data-i18n-title="captionBtnTitle"
+              aria-pressed="false"
+            >
+              CC
+            </button>
             <div class="yt-looper__zoom-group" data-ref="zoomGroup">
               <button
                 type="button"
@@ -330,6 +341,7 @@
       root: root.querySelector(".yt-looper"),
       rangeText: get("rangeText"),
       statusBadge: get("statusBadge"),
+      captionBtn: get("captionBtn"),
       zoomOutBtn: get("zoomOutBtn"),
       zoomResetBtn: get("zoomResetBtn"),
       zoomInBtn: get("zoomInBtn"),
@@ -680,11 +692,23 @@
     ui.loopBtn.disabled = !hasDuration || state.endTime <= state.startTime;
   }
 
+  function renderCaptionButton() {
+    if (!ui?.captionBtn) return;
+    if (!captionUI) {
+      ui.captionBtn.style.display = "none";
+      return;
+    }
+    const enabled = captionUI.isEnabled();
+    ui.captionBtn.classList.toggle("yt-looper__btn--cc-active", enabled);
+    ui.captionBtn.setAttribute("aria-pressed", String(enabled));
+  }
+
   function renderAll() {
     renderSelection();
     renderPlayhead();
     renderControlsAndStatus();
     renderZoomControls();
+    renderCaptionButton();
   }
 
   function resetForNewVideo(videoId) {
@@ -1175,6 +1199,9 @@
     );
     ui.zoomResetBtn.addEventListener("click", handleZoomReset);
     ui.zoomFitBtn.addEventListener("click", handleZoomFit);
+    ui.captionBtn?.addEventListener("click", () => {
+      void captionUI?.toggle();
+    });
 
     [ui.handleStart, ui.handleEnd, ui.selection].forEach((el) => {
       el.addEventListener("pointermove", handlePointerMove);
@@ -1215,6 +1242,12 @@
     downloader.subscribe((dlState) => {
       state.download = dlState;
       renderControlsAndStatus();
+    });
+  }
+
+  if (captionUI) {
+    captionUI.subscribe(() => {
+      renderCaptionButton();
     });
   }
 
