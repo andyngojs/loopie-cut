@@ -9,9 +9,9 @@
       navCta: "Install Free",
       heroBadge: "Chrome Extension · Manifest V3 · 100% Local",
       heroTitleStart: "Cut, loop & export any",
-      heroTitleAccent: "YouTube moment.",
+      heroTitleAccent: "YouTube & Bilibili moment.",
       heroSubtitle:
-        "An on-page timeline editor injected right below the YouTube player. Frame any clip, loop it seamlessly without ads breaking your timing, and export MP4 or 192 kbps MP3 directly in your browser.",
+        "An on-page timeline editor right below YouTube & Bilibili players. Preview storyboard frames, zoom into long videos with a minimap, loop seamlessly without ads breaking your timing, and export MP4 or 192 kbps MP3 locally.",
       heroPrimaryCta: "Install for Chrome",
       heroSecondaryCta: "View on GitHub",
       trustLocal: "No servers · 100% browser-side",
@@ -33,46 +33,46 @@
       demoStopLoop: "Stop loop",
       demoExportProgress: "Downloading {format} segment {progress}%…",
       demoExportDone: "Exported {format} ({range}) — demo preview complete!",
-      featuresEyebrow: "Built for YouTube",
+      featuresEyebrow: "Built for YouTube & Bilibili",
       featuresTitle: "Everything you need to clip, repeat & save",
       featuresDesc:
         "Designed for musicians, language learners, editors, and anyone who replays the best parts of a video.",
-      feat1Title: "On-Page Timeline Editor",
+      feat1Title: "Timeline, Storyboard & Zoom",
       feat1Desc:
-        "Appears naturally right below the YouTube player and adapts to YouTube's Light & Dark themes. Drag Start/End handles, slide the whole window, or click the track to seek.",
-      feat2Title: "Ad-Aware Loop Timing",
+        "Works on YouTube & Bilibili with Light/Dark themes, storyboard filmstrip & hover frame previews, Zoom In/Out, Fit Selection, and a minimap scrollbar for long videos.",
+      feat2Title: "Ad-Aware & Boundary-Locked Looping",
       feat2Desc:
-        "Watches the player for mid-roll and pre-roll ads. Automatically pauses the loop timer during ads so ad time is never counted, then resumes right on cue.",
+        "Pauses loop timing during ads, automatically snaps back to start if you seek outside the active loop, and stays synced in real time between the timeline and popup.",
       feat3Title: "Instant MP4 & MP3 Export",
       feat3Desc:
-        "Download your selected clip as high-bitrate MP4 matching the active YouTube quality (up to 4K), or encode a clean 192 kbps MP3 right inside your browser.",
+        "Download your selected clip as high-bitrate MP4 matching active YouTube or Bilibili quality (up to 4K), or encode a clean 192 kbps MP3 right inside your browser.",
       feat4Title: "Playback Speed Aware",
       feat4Desc:
-        "Practicing a guitar riff at 0.75x or reviewing a lecture at 1.5x? LoopieCut scales loop timing by YouTube's active playback rate automatically.",
-      feat5Title: "Multi-Language UI",
+        "Practicing at 0.75x or reviewing a lecture at 1.5x? LoopieCut scales loop timing automatically and resets stale persisted speeds back to 1x on page reload.",
+      feat5Title: "Multi-Language & Multi-Platform",
       feat5Desc:
-        "Supports English, Tiếng Việt, and 中文 with automatic browser language detection. Switching language in the popup updates all open YouTube tabs live.",
+        "Supports English, Tiếng Việt, and 中文 with live tab sync and an active platform indicator (YouTube / Bilibili) right in the popup.",
       feat6Title: "100% Private & Local",
       feat6Desc:
         "No backend servers, no accounts, no tracking, and no watermarks. Requests only Chrome's minimal storage permission to remember your preferences.",
       howEyebrow: "Workflow",
       howTitle: "Three seconds from idea to clip",
-      step1Title: "Open any YouTube video",
+      step1Title: "Open any YouTube or Bilibili video",
       step1Desc:
         "The LoopieCut timeline automatically appears below the video player. Prefer a minimal page? Toggle it off anytime from the extension popup.",
       step2Title: "Frame your exact moment",
       step2Desc:
-        "Drag the Start and End handles, tap Set Start / Set End while watching, or type exact timestamps like 0:16 or 1:04:20 in the popup.",
+        "Use storyboard previews and timeline zoom to drag Start/End handles down to the exact second, tap Set Start / Set End, or type timestamps in the popup.",
       step3Title: "Loop or export in one click",
       step3Desc:
         "Hit Loop this segment for effortless repetition, or pick Download segment ▾ to save an MP4 video clip or 192 kbps MP3 audio file.",
       exportEyebrow: "Client-Side Engine",
       exportTitle: "Clean MP4 & MP3 exports, zero servers",
       exportDesc:
-        "During capture, LoopieCut locks YouTube's player controls and shortcuts so accidental clicks never ruin your export.",
+        "During capture, LoopieCut locks the player controls and shortcuts so accidental clicks never ruin your export.",
       expMp4Title: "Video Clip Export",
       expMp4Lead:
-        "Captures the exact segment directly from the player at your active YouTube resolution.",
+        "Captures the exact segment directly from the player at your active YouTube or Bilibili resolution.",
       expMp4Item1: "Matches active quality (720p, 1080p, 1440p, 4K)",
       expMp4Item2: "Adaptive bitrate scaling up to 35 Mbps",
       expMp4Item3: "Live 0%–100% progress & ad-pause resilience",
@@ -89,8 +89,8 @@
       installDesc:
         "Load LoopieCut directly in Google Chrome, Brave, Edge, or Arc as an unpacked Manifest V3 extension.",
       inst1Title: "Download the latest release ZIP",
-      inst1Desc:
-        "Visit the GitHub Releases page, download the latest loopie-cut-v*.zip file, and unzip it.",
+      inst1DescPrefix: "Visit the GitHub Releases page, download the",
+      inst1DescSuffix: "extension file, and unzip it.",
       inst2Title: "Open Chrome Extensions",
       inst2Desc: "Paste this address into your Chrome address bar:",
       inst3Title: "Enable Developer mode",
@@ -98,7 +98,7 @@
         "Turn on the Developer mode toggle in the top-right corner of the Extensions page.",
       inst4Title: 'Click "Load unpacked"',
       inst4Desc:
-        "Select the extracted folder, open any YouTube video, and start looping & cutting.",
+        "Select the extracted folder, open any YouTube or Bilibili video, and start looping & cutting.",
       copyBtn: "Copy",
       copiedBtn: "Copied!",
       downloadZipBtn: "Open Releases & Download ZIP",
@@ -116,8 +116,8 @@
         "Chrome captures the live audio track from the HTML5 video element. Keeping the video unmuted ensures your exported MP4 or MP3 includes full stereo audio.",
       faq4Q: "Does looping work at 0.5x, 1.5x, or 2x playback speed?",
       faq4A:
-        "Yes. LoopieCut continuously reads YouTube's active playbackRate and scales the loop interval accordingly, so your loop always stays frame-accurate.",
-      footerTagline: "Cut, loop & export YouTube clips",
+        "Yes. LoopieCut continuously reads the player's active playbackRate on YouTube & Bilibili and scales the loop interval accordingly, so your loop always stays frame-accurate.",
+      footerTagline: "Cut, loop & export YouTube & Bilibili clips",
       footerIssues: "Issues",
     },
 
@@ -130,9 +130,9 @@
       navCta: "Cài miễn phí",
       heroBadge: "Tiện ích Chrome · Manifest V3 · Xử lý 100% tại máy",
       heroTitleStart: "Cắt, lặp & xuất mọi",
-      heroTitleAccent: "khoảnh khắc YouTube.",
+      heroTitleAccent: "khoảnh khắc YouTube & Bilibili.",
       heroSubtitle:
-        "Thanh timeline trực tiếp ngay dưới trình phát YouTube. Chọn đoạn chính xác, lặp mượt mà không bị quảng cáo làm lệch nhịp, và tải MP4 hoặc MP3 192 kbps ngay trên trình duyệt.",
+        "Thanh timeline trực tiếp ngay dưới trình phát YouTube & Bilibili. Xem trước khung hình storyboard, zoom chi tiết cho video dài kèm minimap, lặp mượt không bị quảng cáo làm lệch nhịp, và tải MP4 hoặc MP3 192 kbps ngay trên trình duyệt.",
       heroPrimaryCta: "Cài đặt cho Chrome",
       heroSecondaryCta: "Xem trên GitHub",
       trustLocal: "Không máy chủ · Xử lý tại trình duyệt",
@@ -154,46 +154,46 @@
       demoStopLoop: "Dừng lặp",
       demoExportProgress: "Đang tải đoạn {format} {progress}%…",
       demoExportDone: "Đã xuất {format} ({range}) — hoàn tất mô phỏng!",
-      featuresEyebrow: "Thiết kế riêng cho YouTube",
+      featuresEyebrow: "Thiết kế cho YouTube & Bilibili",
       featuresTitle: "Mọi thứ bạn cần để cắt, lặp & lưu đoạn hay",
       featuresDesc:
         "Dành cho người tập nhạc, học ngoại ngữ, editor, và bất kỳ ai muốn xem lại đoạn hay nhất của video.",
-      feat1Title: "Timeline ngay trên trang YouTube",
+      feat1Title: "Timeline, Storyboard & Zoom chi tiết",
       feat1Desc:
-        "Hiển thị gọn gàng ngay dưới video và tự đồng bộ giao diện Sáng / Tối của YouTube. Kéo mốc đầu/cuối, trượt cả đoạn hoặc bấm để tua nhanh.",
-      feat2Title: "Lặp thông minh, không sợ quảng cáo",
+        "Hoạt động trên YouTube & Bilibili (tự đồng bộ Sáng/Tối), hiển thị dải ảnh storyboard + xem trước khung hình khi hover, hỗ trợ Zoom In/Out, Fit và minimap cho video dài.",
+      feat2Title: "Lặp thông minh, chặn tua ngoài đoạn lặp",
       feat2Desc:
-        "Tự động phát hiện quảng cáo trên trình phát. Tạm dừng bộ đếm vòng lặp khi có QC để không tính nhầm thời gian và tự chạy tiếp khi hết QC.",
+        "Tự dừng bộ đếm khi gặp quảng cáo, tự quay về đầu đoạn lặp nếu tua ra ngoài, và đồng bộ nút Lặp / Dừng theo thời gian thực giữa timeline và popup.",
       feat3Title: "Tải nhanh MP4 & MP3",
       feat3Desc:
-        "Xuất đoạn video MP4 đúng chất lượng YouTube hiện tại (lên tới 4K), hoặc nén trực tiếp file âm thanh MP3 192 kbps ngay trong trình duyệt.",
+        "Xuất đoạn video MP4 đúng chất lượng YouTube hoặc Bilibili hiện tại (lên tới 4K), hoặc nén trực tiếp file âm thanh MP3 192 kbps ngay trong trình duyệt.",
       feat4Title: "Tự khớp tốc độ phát",
       feat4Desc:
-        "Tập đàn ở tốc độ 0.75x hay nghe bài giảng ở 1.5x? LoopieCut tự động tính lại nhịp lặp theo tốc độ phát thực tế của YouTube.",
-      feat5Title: "Đa ngôn ngữ trực tiếp",
+        "Tập đàn ở tốc độ 0.75x hay nghe bài giảng ở 1.5x? LoopieCut tự tính lại nhịp lặp theo tốc độ phát thực tế và tự đưa tốc độ về 1x khi tải lại trang.",
+      feat5Title: "Đa ngôn ngữ & Đa nền tảng",
       feat5Desc:
-        "Hỗ trợ English, Tiếng Việt và 中文, tự nhận diện ngôn ngữ trình duyệt. Đổi ngôn ngữ trong popup sẽ cập nhật tức thì mọi tab YouTube đang mở.",
+        "Hỗ trợ English, Tiếng Việt và 中文, cập nhật tức thì mọi tab đang mở kèm dòng nhận biết nền tảng (YouTube / Bilibili) ngay trong popup.",
       feat6Title: "Riêng tư & 100% cục bộ",
       feat6Desc:
         "Không gửi dữ liệu lên server, không cần tài khoản, không watermark. Chỉ yêu cầu quyền storage tối thiểu của Chrome để lưu cài đặt.",
       howEyebrow: "Quy trình",
       howTitle: "Chỉ 3 giây từ lúc chọn đến lúc lưu clip",
-      step1Title: "Mở bất kỳ video YouTube nào",
+      step1Title: "Mở bất kỳ video YouTube hoặc Bilibili nào",
       step1Desc:
         "Thanh LoopieCut tự động xuất hiện ngay dưới trình phát. Muốn giao diện tối giản? Bạn có thể bật/tắt bất cứ lúc nào trong popup.",
       step2Title: "Chọn chính xác đoạn cần lấy",
       step2Desc:
-        "Kéo hai đầu mốc, bấm Đặt đầu / Đặt cuối khi đang xem, hoặc nhập thời gian như 0:16 hay 1:04:20 trong popup.",
+        "Xem ảnh storyboard và zoom timeline để kéo hai đầu mốc chính xác từng giây, bấm Đặt đầu / Đặt cuối, hoặc nhập thời gian trong popup.",
       step3Title: "Lặp hoặc tải chỉ với một chạm",
       step3Desc:
         "Bấm Lặp đoạn này để phát lặp liên tục, hoặc chọn Tải đoạn này ▾ để lưu file video MP4 hay âm thanh MP3 192 kbps.",
       exportEyebrow: "Xử lý tại trình duyệt",
       exportTitle: "Xuất MP4 & MP3 sắc nét, không qua server",
       exportDesc:
-        "Trong lúc tải đoạn, LoopieCut tự khóa nút điều khiển và phím tắt của YouTube để tránh bấm nhầm làm hỏng file.",
+        "Trong lúc tải đoạn, LoopieCut tự khóa nút điều khiển và phím tắt của trình phát để tránh bấm nhầm làm hỏng file.",
       expMp4Title: "Xuất đoạn Video",
       expMp4Lead:
-        "Ghi lại chính xác đoạn video ngay từ trình phát ở đúng độ phân giải bạn đang xem.",
+        "Ghi lại chính xác đoạn video ngay từ trình phát YouTube hoặc Bilibili ở đúng độ phân giải bạn đang xem.",
       expMp4Item1: "Khớp chất lượng hiện tại (720p, 1080p, 1440p, 4K)",
       expMp4Item2: "Tự điều chỉnh bitrate thông minh lên đến 35 Mbps",
       expMp4Item3: "Hiển thị tiến trình 0%–100% & tự dừng khi gặp QC",
@@ -210,8 +210,8 @@
       installDesc:
         "Nạp trực tiếp LoopieCut trên Google Chrome, Brave, Edge hoặc Arc dưới dạng tiện ích Manifest V3.",
       inst1Title: "Tải file ZIP từ trang Releases",
-      inst1Desc:
-        "Truy cập trang GitHub Releases, tải về file loopie-cut-v*.zip mới nhất và giải nén.",
+      inst1DescPrefix: "Truy cập trang GitHub Releases, tải về đúng file extension",
+      inst1DescSuffix: "và giải nén.",
       inst2Title: "Mở trang Tiện ích Chrome",
       inst2Desc: "Dán đường dẫn này vào thanh địa chỉ trình duyệt:",
       inst3Title: "Bật Chế độ dành cho nhà phát triển",
@@ -219,7 +219,7 @@
         "Gạt nút Developer mode ở góc trên bên phải trang Extensions.",
       inst4Title: 'Bấm "Tải tiện ích đã giải nén" (Load unpacked)',
       inst4Desc:
-        "Chọn thư mục vừa giải nén, mở bất kỳ video YouTube nào và bắt đầu cắt & lặp ngay.",
+        "Chọn thư mục vừa giải nén, mở bất kỳ video YouTube hoặc Bilibili nào và bắt đầu cắt & lặp ngay.",
       copyBtn: "Sao chép",
       copiedBtn: "Đã chép!",
       downloadZipBtn: "Vào trang Releases tải ZIP",
@@ -237,8 +237,8 @@
         "Chrome ghi lại luồng âm thanh trực tiếp từ thẻ video HTML5. Bật tiếng giúp file MP4 hoặc MP3 tải xuống có đầy đủ âm thanh.",
       faq4Q: "Vòng lặp có hoạt động khi xem ở tốc độ 0.5x, 1.5x hoặc 2x không?",
       faq4A:
-        "Có. LoopieCut liên tục đọc playbackRate hiện tại của YouTube và tự co giãn thời gian lặp cho khớp chính xác.",
-      footerTagline: "Cắt, lặp & tải đoạn video YouTube",
+        "Có. LoopieCut liên tục đọc playbackRate hiện tại của YouTube & Bilibili và tự co giãn thời gian lặp cho khớp chính xác.",
+      footerTagline: "Cắt, lặp & tải đoạn video YouTube & Bilibili",
       footerIssues: "Báo lỗi",
     },
 
@@ -251,9 +251,9 @@
       navCta: "免费安装",
       heroBadge: "Chrome 扩展 · Manifest V3 · 100% 本地运行",
       heroTitleStart: "截取、循环并导出任意",
-      heroTitleAccent: "YouTube 精彩片段。",
+      heroTitleAccent: "YouTube 与 哔哩哔哩（Bilibili）精彩片段。",
       heroSubtitle:
-        "直接嵌入 YouTube 播放器下方的页面内时间轴。精准框选片段，广告播放不打断循环节奏，并在浏览器本地一键导出 MP4 或 192 kbps MP3。",
+        "直接嵌入 YouTube 与 哔哩哔哩（Bilibili）播放器下方的页面内时间轴。支持缩略图预览、长视频缩放与迷你地图、广告感知循环计时，并在浏览器本地一键导出 MP4 或 192 kbps MP3。",
       heroPrimaryCta: "安装到 Chrome",
       heroSecondaryCta: "查看 GitHub",
       trustLocal: "无服务器 · 100% 浏览器本地处理",
@@ -275,36 +275,36 @@
       demoStopLoop: "停止循环",
       demoExportProgress: "正在下载 {format} 片段 {progress}%…",
       demoExportDone: "已导出 {format} ({range}) — 演示完成！",
-      featuresEyebrow: "专为 YouTube 打造",
+      featuresEyebrow: "专为 YouTube 与 哔哩哔哩（Bilibili）打造",
       featuresTitle: "剪辑、复读与保存所需的一切",
       featuresDesc:
         "适合音乐练习者、外语学习者、视频剪辑师，以及所有喜欢反复回看高光片段的用户。",
-      feat1Title: "页面内时间轴编辑器",
+      feat1Title: "时间轴、缩略图预览与缩放",
       feat1Desc:
-        "自然嵌入 YouTube 播放器下方，自动适配浅色与深色主题。拖动起止滑块、平移整个选区，或点击轨道精准跳转。",
-      feat2Title: "智能广告感知循环",
+        "支持 YouTube 与 哔哩哔哩（Bilibili）浅/深色主题，内置故事板胶片条与悬停预览、时间轴缩放、一键适配选区以及长视频迷你地图滚动条。",
+      feat2Title: "广告感知与边界锁定循环",
       feat2Desc:
-        "实时监听播放器广告状态，广告期间自动暂停循环计时，绝不计入广告时长，正片恢复后无缝继续循环。",
+        "广告期间自动暂停循环计时，拖动超出循环区间时自动回到起点，并与扩展弹窗实时同步循环状态。",
       feat3Title: "一键导出 MP4 & MP3",
       feat3Desc:
-        "按当前 YouTube 画质（最高 4K）导出高码率 MP4 片段，或在浏览器本地编码 192 kbps 清晰 MP3 音频。",
+        "按当前 YouTube 或 哔哩哔哩（Bilibili）画质（最高 4K）导出高码率 MP4 片段，或在浏览器本地编码 192 kbps 清晰 MP3 音频。",
       feat4Title: "自适应播放倍速",
       feat4Desc:
-        "用 0.75x 慢速扒吉他谱，或用 1.5x 倍速复习课程？LoopieCut 会根据当前播放速率自动校准循环周期。",
-      feat5Title: "多语言实时切换",
+        "用 0.75x 慢速练习或 1.5x 倍速复习？LoopieCut 按当前倍速自动校准循环周期，并在页面重载时自动恢复 1x 正常倍速。",
+      feat5Title: "多语言与多平台同步",
       feat5Desc:
-        "内置 English、Tiếng Việt 与中文，自动匹配浏览器语言。在弹窗中切换语言后，所有已打开的 YouTube 标签页即时同步。",
+        "内置 English、Tiếng Việt 与中文，切换语言即时同步所有标签页，并在弹窗内直观显示当前平台（YouTube / 哔哩哔哩）。",
       feat6Title: "100% 隐私与本地运行",
       feat6Desc:
         "无后端服务器、无需账号、无追踪、无水印。仅申请 Chrome 最小的 storage 权限用于保存偏好设置。",
       howEyebrow: "使用流程",
       howTitle: "三秒完成从选段到导出",
-      step1Title: "打开任意 YouTube 视频",
+      step1Title: "打开任意 YouTube 或 哔哩哔哩（Bilibili）视频",
       step1Desc:
         "LoopieCut 时间轴会自动出现在播放器下方。喜欢极简页面？可随时在扩展弹窗中关闭显示。",
       step2Title: "精准框选目标片段",
       step2Desc:
-        "拖动起止手柄、边看边点「设为起点 / 设为终点」，或在弹窗中输入精确时间（如 0:16 或 1:04:20）。",
+        "借助缩略图预览与时间轴缩放逐秒微调起止手柄，边看边点「设为起点 / 设为终点」，或在弹窗中输入精确时间。",
       step3Title: "一键循环或导出",
       step3Desc:
         "点击「循环此片段」轻松复读，或点击「下载片段 ▾」保存 MP4 视频或 192 kbps MP3 音频。",
@@ -313,7 +313,7 @@
       exportDesc:
         "录制导出期间，LoopieCut 会自动锁定播放器按钮与快捷键，避免误触中断导出。",
       expMp4Title: "视频片段导出",
-      expMp4Lead: "直接从播放器按当前清晰度捕获所选片段。",
+      expMp4Lead: "直接从 YouTube 或 哔哩哔哩（Bilibili）播放器按当前清晰度捕获所选片段。",
       expMp4Item1: "匹配当前画质（720p、1080p、1440p、4K）",
       expMp4Item2: "智能动态码率，最高可达 35 Mbps",
       expMp4Item3: "实时 0%–100% 进度显示，支持广告自动暂停续录",
@@ -329,13 +329,14 @@
       installDesc:
         "以 Manifest V3 扩展形式直接加载到 Google Chrome、Brave、Edge 或 Arc 浏览器。",
       inst1Title: "前往 Releases 页面下载 ZIP",
-      inst1Desc: "打开 GitHub Releases 页面，下载最新的 loopie-cut-v*.zip 压缩包并解压。",
+      inst1DescPrefix: "打开 GitHub Releases 页面，下载扩展压缩包",
+      inst1DescSuffix: "并解压。",
       inst2Title: "打开 Chrome 扩展程序页面",
       inst2Desc: "将以下地址粘贴到浏览器地址栏：",
       inst3Title: "开启「开发者模式」",
       inst3Desc: "打开扩展程序页面右上角的开发者模式开关。",
       inst4Title: "点击「加载已解压的扩展程序」",
-      inst4Desc: "选择解压后的文件夹，打开任意 YouTube 视频即可开始循环与剪辑。",
+      inst4Desc: "选择解压后的文件夹，打开任意 YouTube 或 哔哩哔哩（Bilibili）视频即可开始循环与剪辑。",
       copyBtn: "复制",
       copiedBtn: "已复制！",
       downloadZipBtn: "前往 Releases 下载 ZIP",
@@ -353,8 +354,8 @@
         "Chrome 会直接从 HTML5 视频元素采集实时音轨。取消静音可确保导出的 MP4 或 MP3 包含完整音频。",
       faq4Q: "在 0.5x、1.5x 或 2x 倍速播放下也能正常循环吗？",
       faq4A:
-        "可以。LoopieCut 会实时读取 YouTube 当前的 playbackRate 并按比例校准循环间隔，始终保持精准。",
-      footerTagline: "截取、循环播放并导出 YouTube 视频片段",
+        "可以。LoopieCut 会实时读取 YouTube 与 哔哩哔哩（Bilibili）当前的 playbackRate 并按比例校准循环间隔，始终保持精准。",
+      footerTagline: "截取、循环播放并导出 YouTube 与 哔哩哔哩（Bilibili）视频片段",
       footerIssues: "问题反馈",
     },
   };
