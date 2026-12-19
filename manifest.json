@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "LoopieCut",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Cut, loop, and download any YouTube or Bilibili moment with an on-page timeline—ad-free loop timing, storyboard preview, zoom, MP4 & MP3 export.",
   "permissions": ["storage"],
   "icons": {

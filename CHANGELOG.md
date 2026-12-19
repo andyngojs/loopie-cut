@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-19
+
 ### Added
 
 - Multi-platform support for **Bilibili** (`bilibili.com` including `/video/BV...`, `/en/video/BV...`, `/bangumi/play/...`, and `bilibili.tv`) via a dynamic Platform Adapter layer (`platforms/base.js`, `platforms/youtube.js`, `platforms/bilibili.js`, `platforms/registry.js`) with centralized fallback `SELECTORS` for easy maintenance.
