@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Standalone YouTube Storyboard preview module (`storyboard-bridge.js`, `utils/storyboard.js`, `storyboard-ui.js`, `assets/css/storyboard.css`) adding a responsive filmstrip track and floating frame + timestamp preview on hover/drag, with smart sheet caching/prefetching and fallback when unavailable.
+- Unified **Loop this segment** / **Stop loop** toggle button in the popup synced in real time with the on-page timeline (`STATE_CHANGED`).
+
+### Fixed
+
+- Auto-return to `startTime` when seeking outside an active loop (before start or after end via YouTube player, shortcuts, or extension timeline), while allowing handle drag previews.
+- Reschedule the active loop timer when seeking inside the loop range or changing `playbackRate`.
+
 ## [1.0.0] - 2026-12-15
 
 ### Added

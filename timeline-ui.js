@@ -1,6 +1,7 @@
 (() => {
   const looper = window.__segmentLooper;
   const downloader = window.__segmentDownloader;
+  const storyboardUI = globalThis.LoopieStoryboardUI;
   const utils = globalThis.SegmentLooperUtils;
   const i18n = globalThis.LoopieI18n;
   if (!looper || !utils) return;
@@ -293,6 +294,14 @@
     ensureThemeObserver();
 
     container.prepend(hostEl);
+    storyboardUI?.attach({
+      trackEl: ui.track,
+      getDuration: () => state.duration,
+      clientXToTime,
+      isDisabled: () => state.isAdPlaying || !state.duration || isDownloadBusy(),
+      formatTime,
+    });
+    storyboardUI?.setVideo(state.videoId, state.duration);
     return true;
   }
 
@@ -301,6 +310,7 @@
       mountObserver.disconnect();
       mountObserver = null;
     }
+    storyboardUI?.detach();
     setDownloadMenuOpen(false);
     document.removeEventListener("click", handleDocumentClick);
     if (hostEl) {
@@ -510,6 +520,7 @@
     state.currentTime = 0;
     state.activeLoop = null;
     state.hasInitializedRange = false;
+    storyboardUI?.setVideo(videoId, 0);
   }
 
   function applyDuration(duration) {
@@ -530,6 +541,8 @@
         Math.max(state.endTime - MIN_SEGMENT_SEC, 0)
       );
     }
+
+    storyboardUI?.setVideo(state.videoId, duration);
   }
 
   function refreshFromPlayer() {
@@ -625,6 +638,7 @@
       const targetTime = clientXToTime(event.clientX);
       state.startTime = clamp(targetTime, 0, Math.max(state.endTime - minGap, 0));
       schedulePreviewSeek(state.startTime);
+      storyboardUI?.showPreviewAt(state.startTime);
     } else if (dragState.mode === "end") {
       const targetTime = clientXToTime(event.clientX);
       state.endTime = clamp(
@@ -633,6 +647,7 @@
         state.duration
       );
       schedulePreviewSeek(state.endTime);
+      storyboardUI?.showPreviewAt(state.endTime);
     } else if (dragState.mode === "move") {
       const rect = ui.track.getBoundingClientRect();
       if (!rect.width) return;
@@ -665,6 +680,7 @@
     ui.handleEnd.classList.remove(CSS_CLASSES.handleDragging);
     dragState = null;
     looper.setPreviewing?.(false);
+    storyboardUI?.hidePreview();
 
     // If a loop is already running, immediately adopt the adjusted range
     if (state.activeLoop) {

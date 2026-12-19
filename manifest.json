@@ -23,7 +23,13 @@
   "content_scripts": [
     {
       "matches": ["*://*.youtube.com/*"],
-      "css": ["assets/css/timeline.css"],
+      "js": ["storyboard-bridge.js"],
+      "world": "MAIN",
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["*://*.youtube.com/*"],
+      "css": ["assets/css/timeline.css", "assets/css/storyboard.css"],
       "js": [
         "vendor/lame.min.js",
         "utils/locales/en.js",
@@ -31,8 +37,10 @@
         "utils/locales/zh.js",
         "utils/i18n.js",
         "utils/helpers.js",
+        "utils/storyboard.js",
         "content.js",
         "segment-downloader.js",
+        "storyboard-ui.js",
         "timeline-ui.js"
       ],
       "run_at": "document_idle"

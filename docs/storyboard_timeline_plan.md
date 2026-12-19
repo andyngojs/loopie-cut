@@ -67,7 +67,7 @@ Chuỗi `spec` trong `playerStoryboardSpecRenderer.spec` có định dạng phâ
 Kết hợp **2 lớp hiển thị** trên thanh timeline của [timeline-ui.js](../timeline-ui.js):
 
 ### Lớp 1: Filmstrip (dải ảnh nền liên tục trên thanh track)
-- Hiển thị các frame đại diện trải đều từ `0:00` đến cuối video bên trong `.yt-looper__track` (tăng chiều cao track lên khoảng `44px–48px` khi có storyboard để nhìn rõ ảnh).
+- Hiển thị các frame đại diện trải đều từ `0:00` đến cuối video bên trong `.yt-looper__track` (giữ nguyên chiều cao track khi có storyboard)
 - Số lượng ô (tiles) tính tự động theo chiều rộng thực tế của `.yt-looper__track` (dùng `ResizeObserver`, ví dụ track rộng ~850px, mỗi ô tỉ lệ 16:9 rộng ~80px → ~10–12 ô).
 - **Chọn tier tối ưu**: Ưu tiên `L1` (80×45) hoặc `L2` (160×90) — chỉ preload đúng các `sheetIndex` mà 10–12 ô này cần (thường chỉ **1–4 ảnh** dù video dài hàng tiếng).
 
