@@ -155,14 +155,6 @@
         <header class="yt-looper__header">
           <div class="yt-looper__meta">
             <span class="yt-looper__title">LoopieCut</span>
-            <span
-              class="yt-looper__platform yt-looper__platform--${platform.id}"
-              data-ref="platformBadge"
-              title="${t("watchingOnLabel", { platform: platform.name })}"
-            >
-              <span class="yt-looper__platform-dot" aria-hidden="true"></span>
-              <span data-ref="platformText">${t("watchingOnLabel", { platform: platform.name })}</span>
-            </span>
             <span class="yt-looper__range" data-ref="rangeText">0:00 – 0:00</span>
             <span class="yt-looper__status yt-looper__status--idle" data-ref="statusBadge">Idle</span>
           </div>
@@ -336,8 +328,6 @@
     const get = (name) => root.querySelector(`[data-ref="${name}"]`);
     return {
       root: root.querySelector(".yt-looper"),
-      platformBadge: get("platformBadge"),
-      platformText: get("platformText"),
       rangeText: get("rangeText"),
       statusBadge: get("statusBadge"),
       zoomOutBtn: get("zoomOutBtn"),
@@ -1243,11 +1233,6 @@
         if (!hostEl || !ui) return;
         i18n.applyDomTranslations(hostEl);
         ui.collapseBtn.textContent = state.isCollapsed ? t("showBtn") : t("hideBtn");
-        if (ui.platformText) {
-          const label = t("watchingOnLabel", { platform: platform.name });
-          ui.platformText.textContent = label;
-          ui.platformBadge?.setAttribute("title", label);
-        }
         renderControlsAndStatus();
       });
     }

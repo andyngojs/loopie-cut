@@ -159,36 +159,6 @@
   color: var(--ytl-text);
 }
 
-.yt-looper__platform {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 7px;
-  border-radius: var(--ytl-radius-pill);
-  border: 1px solid var(--ytl-border);
-  background: var(--ytl-surface);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--ytl-muted);
-  white-space: nowrap;
-}
-
-.yt-looper__platform-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  background: var(--ytl-muted);
-}
-
-.yt-looper__platform--youtube .yt-looper__platform-dot {
-  background: #ff0033;
-}
-
-.yt-looper__platform--bilibili .yt-looper__platform-dot {
-  background: #fb7299;
-}
-
 .yt-looper__range {
   font-size: 12px;
   font-weight: 500;
