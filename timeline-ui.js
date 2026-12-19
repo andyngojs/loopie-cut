@@ -1,11 +1,12 @@
 (() => {
+  const platform = globalThis.LoopiePlatform;
   const looper = window.__segmentLooper;
   const downloader = window.__segmentDownloader;
   const storyboardUI = globalThis.LoopieStoryboardUI;
   const zoomUtil = globalThis.LoopieTimelineZoom;
   const utils = globalThis.SegmentLooperUtils;
   const i18n = globalThis.LoopieI18n;
-  if (!looper || !utils) return;
+  if (!platform || !looper || !utils) return;
 
   const { clamp, formatTime } = utils;
   const t = (key, params) => (i18n ? i18n.t(key, params) : key);
@@ -66,15 +67,15 @@
   let ui = null;
   let boundVideoEl = null;
   let mountObserver = null;
-  let themeObserver = null;
+  let stopThemeObserver = null;
   let isDownloadMenuOpen = false;
 
   function isWatchPage() {
-    return location.pathname === "/watch";
+    return platform.isWatchPage();
   }
 
   function getVideoId() {
-    return new URLSearchParams(location.search).get("v");
+    return platform.getVideoId();
   }
 
   function getViewRange() {
@@ -154,6 +155,14 @@
         <header class="yt-looper__header">
           <div class="yt-looper__meta">
             <span class="yt-looper__title">LoopieCut</span>
+            <span
+              class="yt-looper__platform yt-looper__platform--${platform.id}"
+              data-ref="platformBadge"
+              title="${t("watchingOnLabel", { platform: platform.name })}"
+            >
+              <span class="yt-looper__platform-dot" aria-hidden="true"></span>
+              <span data-ref="platformText">${t("watchingOnLabel", { platform: platform.name })}</span>
+            </span>
             <span class="yt-looper__range" data-ref="rangeText">0:00 – 0:00</span>
             <span class="yt-looper__status yt-looper__status--idle" data-ref="statusBadge">Idle</span>
           </div>
@@ -327,6 +336,8 @@
     const get = (name) => root.querySelector(`[data-ref="${name}"]`);
     return {
       root: root.querySelector(".yt-looper"),
+      platformBadge: get("platformBadge"),
+      platformText: get("platformText"),
       rangeText: get("rangeText"),
       statusBadge: get("statusBadge"),
       zoomOutBtn: get("zoomOutBtn"),
@@ -364,45 +375,33 @@
     };
   }
 
-  function syncTheme() {
+  function syncTheme(detectedTheme = null) {
     if (!hostEl) return;
-    const isDark = document.documentElement.hasAttribute("dark");
-    hostEl.setAttribute("data-theme", isDark ? "dark" : "light");
+    const theme = detectedTheme || platform.detectTheme();
+    hostEl.setAttribute("data-theme", theme === "dark" ? "dark" : "light");
   }
 
   function ensureThemeObserver() {
-    if (themeObserver) return;
-    themeObserver = new MutationObserver(syncTheme);
-    themeObserver.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["dark"],
-    });
-  }
-
-  function getMountContainer() {
-    return (
-      document.querySelector("ytd-watch-flexy #below") ||
-      document.querySelector("#below")
-    );
+    if (stopThemeObserver) return;
+    stopThemeObserver = platform.observeTheme((theme) => syncTheme(theme));
   }
 
   function mountWidget() {
     if (!state.isEnabled || !isWatchPage()) return false;
 
-    const container = getMountContainer();
-    if (!container) return false;
-
     const existing = document.getElementById(HOST_ID);
     if (existing) {
-      if (existing.parentElement !== container) {
-        container.prepend(existing);
-      }
+      if (!platform.mountHost(existing)) return false;
       syncTheme();
       return true;
     }
 
-    hostEl = document.createElement("div");
-    hostEl.id = HOST_ID;
+    const tempHost = document.createElement("div");
+    tempHost.id = HOST_ID;
+    tempHost.setAttribute("data-platform", platform.id);
+    if (!platform.mountHost(tempHost)) return false;
+
+    hostEl = tempHost;
     hostEl.innerHTML = buildTemplate();
     ui = queryRefs(hostEl);
 
@@ -410,7 +409,6 @@
     syncTheme();
     ensureThemeObserver();
 
-    container.prepend(hostEl);
     storyboardUI?.attach({
       trackEl: ui.track,
       getDuration: () => state.duration,
@@ -427,6 +425,10 @@
     if (mountObserver) {
       mountObserver.disconnect();
       mountObserver = null;
+    }
+    if (stopThemeObserver) {
+      stopThemeObserver();
+      stopThemeObserver = null;
     }
     storyboardUI?.detach();
     setDownloadMenuOpen(false);
@@ -775,9 +777,7 @@
   }
 
   function bindVideoElement() {
-    const video =
-      document.querySelector("#movie_player video") ||
-      document.querySelector("video");
+    const video = platform.getVideoElement();
 
     if (!video || video === boundVideoEl) return;
 
@@ -1228,7 +1228,7 @@
     });
   }
 
-  window.addEventListener("yt-navigate-finish", () => {
+  platform.onNavigate(() => {
     const nextVideoId = getVideoId();
     if (nextVideoId !== state.videoId) {
       resetForNewVideo(nextVideoId);
@@ -1243,6 +1243,11 @@
         if (!hostEl || !ui) return;
         i18n.applyDomTranslations(hostEl);
         ui.collapseBtn.textContent = state.isCollapsed ? t("showBtn") : t("hideBtn");
+        if (ui.platformText) {
+          const label = t("watchingOnLabel", { platform: platform.name });
+          ui.platformText.textContent = label;
+          ui.platformBadge?.setAttribute("title", label);
+        }
         renderControlsAndStatus();
       });
     }

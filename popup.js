@@ -39,6 +39,8 @@ const dom = {
   languageSelect: document.getElementById("languageSelect"),
   loopBtn: document.getElementById("loopBtn"),
   statusBadge: document.getElementById("statusBadge"),
+  platformRow: document.getElementById("platformRow"),
+  platformText: document.getElementById("platformText"),
   messageEl: document.getElementById("message"),
 };
 
@@ -167,7 +169,22 @@ async function sendToActiveTab(payload) {
   return await chrome.tabs.sendMessage(tab.id, payload);
 }
 
+function renderPlatform(platform) {
+  if (!dom.platformRow || !dom.platformText) return;
+  if (platform?.id && platform?.name) {
+    dom.platformRow.className = `looper__platform looper__platform--${platform.id}`;
+    dom.platformText.textContent = t("watchingOnLabel", {
+      platform: platform.name,
+    });
+  } else {
+    dom.platformRow.className = "looper__platform looper__platform--unknown";
+    dom.platformText.textContent = t("platformUnsupported");
+  }
+}
+
 function applyTabStatus(response) {
+  renderPlatform(response?.platform || null);
+
   if (!response?.hasPlayer) {
     setControlsEnabled(false);
     renderLoopState(null);
@@ -198,6 +215,7 @@ async function refreshTabStatus() {
     const response = await sendToActiveTab({ type: MESSAGE_TYPES.GET_STATUS });
     applyTabStatus(response);
   } catch {
+    renderPlatform(null);
     setControlsEnabled(false);
     renderLoopState(null);
     renderMessage(t("msgOpenYouTubeTab"), "error");

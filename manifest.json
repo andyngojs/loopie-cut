@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "LoopieCut",
   "version": "1.0.0",
-  "description": "Cut, loop, and download any YouTube moment with an on-page timeline—ad-free loop timing, MP4 & MP3 export.",
+  "description": "Cut, loop, and download any YouTube or Bilibili moment with an on-page timeline—ad-free loop timing, storyboard preview, zoom, MP4 & MP3 export.",
   "permissions": ["storage"],
   "icons": {
     "16": "assets/icons/icon16.png",
@@ -28,7 +28,11 @@
       "run_at": "document_idle"
     },
     {
-      "matches": ["*://*.youtube.com/*"],
+      "matches": [
+        "*://*.youtube.com/*",
+        "*://*.bilibili.com/*",
+        "*://*.bilibili.tv/*"
+      ],
       "css": ["assets/css/timeline.css", "assets/css/storyboard.css"],
       "js": [
         "vendor/lame.min.js",
@@ -39,6 +43,10 @@
         "utils/helpers.js",
         "utils/timeline-zoom.js",
         "utils/storyboard.js",
+        "platforms/base.js",
+        "platforms/youtube.js",
+        "platforms/bilibili.js",
+        "platforms/registry.js",
         "content.js",
         "segment-downloader.js",
         "storyboard-ui.js",

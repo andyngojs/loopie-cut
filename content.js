@@ -1,4 +1,7 @@
 (() => {
+  const platform = globalThis.LoopiePlatform;
+  if (!platform) return;
+
   const i18n = globalThis.LoopieI18n;
   const t = (key, params) => (i18n ? i18n.t(key, params) : key);
 
@@ -29,82 +32,25 @@
   const stateListeners = new Set();
 
   function getPlayerElement() {
-    return document.getElementById("movie_player");
+    return platform.getPlayerElement();
   }
 
   function getVideoElement() {
-    const ytPlayer = getPlayerElement();
-    return ytPlayer?.querySelector("video") || document.querySelector("video");
+    return platform.getVideoElement();
   }
 
   /**
-   * Returns true while YouTube is playing a pre-roll, mid-roll, or post-roll ad.
+   * Returns true while the active platform is playing an ad.
    */
   function isAdPlaying() {
-    const ytPlayer = getPlayerElement();
-    if (!ytPlayer) {
-      return false;
-    }
-
-    return (
-      ytPlayer.classList.contains("ad-showing") ||
-      ytPlayer.classList.contains("ad-interrupting")
-    );
+    return platform.isAdPlaying();
   }
 
   /**
-   * Returns a uniform interface for YouTube's #movie_player API (when available)
-   * or falls back to the underlying HTML5 <video> element in the isolated world.
+   * Returns a uniform player interface from the active platform adapter.
    */
   function getPlayer() {
-    const ytPlayer = getPlayerElement();
-    const video = getVideoElement();
-
-    const hasYouTubeApi =
-      ytPlayer &&
-      typeof ytPlayer.getCurrentTime === "function" &&
-      typeof ytPlayer.seekTo === "function";
-
-    if (hasYouTubeApi) {
-      return {
-        getCurrentTime: () => ytPlayer.getCurrentTime(),
-        seekTo: (time) => ytPlayer.seekTo(time, true),
-        getDuration: () =>
-          typeof ytPlayer.getDuration === "function"
-            ? ytPlayer.getDuration()
-            : (video?.duration ?? NaN),
-        getPlaybackRate: () =>
-          typeof ytPlayer.getPlaybackRate === "function"
-            ? ytPlayer.getPlaybackRate()
-            : video?.playbackRate || 1,
-        isPaused: () =>
-          typeof ytPlayer.getPlayerState === "function"
-            ? ytPlayer.getPlayerState() !== 1
-            : Boolean(video?.paused || video?.ended),
-        play: () => {
-          if (typeof ytPlayer.playVideo === "function") {
-            ytPlayer.playVideo();
-            return;
-          }
-          return video?.play?.();
-        },
-      };
-    }
-
-    if (video) {
-      return {
-        getCurrentTime: () => video.currentTime,
-        seekTo: (time) => {
-          video.currentTime = time;
-        },
-        getDuration: () => video.duration,
-        getPlaybackRate: () => video.playbackRate || 1,
-        isPaused: () => video.paused || video.ended,
-        play: () => video.play?.(),
-      };
-    }
-
-    return null;
+    return platform.getPlayerApi();
   }
 
   function notifyStateChange() {
@@ -374,6 +320,10 @@
 
     return {
       ok: true,
+      platform: {
+        id: platform.id,
+        name: platform.name,
+      },
       hasPlayer: Boolean(player),
       isAdPlaying: adPlaying,
       currentTime: player && !adPlaying ? player.getCurrentTime() : null,
@@ -408,7 +358,7 @@
     return simpleLoop(startTime, endTime);
   }
 
-  window.addEventListener("yt-navigate-finish", () => {
+  platform.onNavigate(() => {
     if (location.href !== lastUrl) {
       lastUrl = location.href;
       stopLoop();
@@ -451,6 +401,7 @@
     subscribe,
   };
 
+  platform.resetPlaybackRateOnLoad?.();
   ensureAdObserver();
   ensureVideoListeners();
 })();

@@ -87,15 +87,80 @@
   }
 
   /**
+   * Normalizes Bilibili's `/x/player/videoshot` JSON `data` payload into the
+   * unified storyboard structure consumed by `getFrameDescriptor` and `storyboard-ui.js`.
+   */
+  function parseBilibiliVideoshot(data, durationSec = 0) {
+    if (!data || typeof data !== "object") return null;
+
+    const rawImages = Array.isArray(data.image) ? data.image : [];
+    const sheetUrls = rawImages
+      .filter((u) => typeof u === "string" && u.trim())
+      .map((u) => (u.startsWith("//") ? `https:${u}` : u));
+
+    if (sheetUrls.length === 0) return null;
+
+    const cols = Number(data.img_x_len) || 10;
+    const rows = Number(data.img_y_len) || 10;
+    const width = Number(data.img_x_size) || 160;
+    const height = Number(data.img_y_size) || 90;
+    if (cols <= 0 || rows <= 0 || width <= 0 || height <= 0) return null;
+
+    const framesPerSheet = cols * rows;
+    const rawTimestamps = Array.isArray(data.index)
+      ? data.index.map(Number).filter((n) => Number.isFinite(n) && n >= 0)
+      : [];
+
+    const maxCapacity = sheetUrls.length * framesPerSheet;
+    const totalFrames =
+      rawTimestamps.length > 0
+        ? Math.min(rawTimestamps.length, maxCapacity)
+        : maxCapacity;
+
+    const intervalMs =
+      durationSec > 0 && totalFrames > 0
+        ? (durationSec * 1000) / totalFrames
+        : 0;
+
+    return {
+      baseUrl: "bilibili://videoshot",
+      provider: "bilibili",
+      levels: [
+        {
+          levelIndex: 0,
+          width,
+          height,
+          totalFrames,
+          cols,
+          rows,
+          intervalMs,
+          nameTemplate: "",
+          sigh: "",
+          framesPerSheet,
+          totalSheets: sheetUrls.length,
+          sheetUrls,
+          timestamps: rawTimestamps.length > 0 ? rawTimestamps.slice(0, totalFrames) : null,
+        },
+      ],
+    };
+  }
+
+  /**
    * Builds the direct sprite-sheet URL for a given level and sheet index.
    */
   function buildSheetUrl(baseUrl, level, sheetIndex) {
-    if (!baseUrl || !level) return "";
+    if (!level) return "";
     const safeSheet = clampNumber(
       Math.floor(sheetIndex),
       0,
       Math.max(level.totalSheets - 1, 0),
     );
+
+    if (Array.isArray(level.sheetUrls)) {
+      return level.sheetUrls[safeSheet] || "";
+    }
+
+    if (!baseUrl) return "";
     const sheetName = level.nameTemplate.replace("$M", String(safeSheet));
     let url = baseUrl
       .replace("$L", String(level.levelIndex))
@@ -160,25 +225,57 @@
     return levels[levels.length - 1];
   }
 
+  function findClosestTimestampIndex(timestamps, targetSec) {
+    let lo = 0;
+    let hi = timestamps.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (timestamps[mid] < targetSec) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    if (
+      lo > 0 &&
+      Math.abs(timestamps[lo - 1] - targetSec) <=
+        Math.abs(timestamps[lo] - targetSec)
+    ) {
+      return lo - 1;
+    }
+    return lo;
+  }
+
   /**
    * Maps a video timestamp (seconds) to its sprite sheet URL and grid cell coordinates.
    */
   function getFrameDescriptor(baseUrl, level, timeSec, durationSec = 0) {
-    if (!baseUrl || !level) return null;
-
-    const effectiveIntervalMs =
-      level.intervalMs > 0
-        ? level.intervalMs
-        : durationSec > 0
-          ? (durationSec * 1000) / level.totalFrames
-          : 1000;
+    if (!level) return null;
+    if (!baseUrl && !Array.isArray(level.sheetUrls)) return null;
 
     const safeTime = Number.isFinite(timeSec) ? Math.max(timeSec, 0) : 0;
-    const rawFrameIndex =
-      effectiveIntervalMs > 0
-        ? Math.floor((safeTime * 1000) / effectiveIntervalMs)
-        : 0;
-    const frameIndex = clampNumber(rawFrameIndex, 0, level.totalFrames - 1);
+    let frameIndex = 0;
+
+    if (Array.isArray(level.timestamps) && level.timestamps.length > 0) {
+      frameIndex = clampNumber(
+        findClosestTimestampIndex(level.timestamps, safeTime),
+        0,
+        level.totalFrames - 1,
+      );
+    } else {
+      const effectiveIntervalMs =
+        level.intervalMs > 0
+          ? level.intervalMs
+          : durationSec > 0
+            ? (durationSec * 1000) / level.totalFrames
+            : 1000;
+
+      const rawFrameIndex =
+        effectiveIntervalMs > 0
+          ? Math.floor((safeTime * 1000) / effectiveIntervalMs)
+          : 0;
+      frameIndex = clampNumber(rawFrameIndex, 0, level.totalFrames - 1);
+    }
 
     const sheetIndex = Math.floor(frameIndex / level.framesPerSheet);
     const indexInSheet = frameIndex % level.framesPerSheet;
@@ -428,6 +525,7 @@
   const api = {
     DEFAULT_FILMSTRIP_HEIGHT,
     parseStoryboardSpec,
+    parseBilibiliVideoshot,
     buildSheetUrl,
     pickFilmstripLevel,
     pickPreviewLevel,

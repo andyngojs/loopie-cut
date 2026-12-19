@@ -1,8 +1,9 @@
 (() => {
+  const platform = globalThis.LoopiePlatform;
   const looper = window.__segmentLooper;
   const utils = globalThis.SegmentLooperUtils;
   const i18n = globalThis.LoopieI18n;
-  if (!looper || !utils) return;
+  if (!platform || !looper || !utils) return;
   const t = (key, params) => (i18n ? i18n.t(key, params) : key);
 
   const AUDIO_BITRATE_BPS = 192_000;
@@ -83,7 +84,7 @@
   }
 
   function resetState(error = null) {
-    unlockYouTubePlayer();
+    unlockPlayerControls();
     setState({
       status: DOWNLOAD_STATUS.IDLE,
       startTime: 0,
@@ -167,24 +168,18 @@
     }
   }
 
-  function lockYouTubePlayer() {
-    const playerEl = document.getElementById("movie_player");
-    if (playerEl) {
-      playerEl.classList.add(PLAYER_LOCK_CLASS);
-    }
+  function lockPlayerControls() {
+    platform.setPlayerLocked(true);
     window.addEventListener("keydown", handleLockedKeydown, true);
   }
 
-  function unlockYouTubePlayer() {
-    const playerEl = document.getElementById("movie_player");
-    if (playerEl) {
-      playerEl.classList.remove(PLAYER_LOCK_CLASS);
-    }
+  function unlockPlayerControls() {
+    platform.setPlayerLocked(false);
     window.removeEventListener("keydown", handleLockedKeydown, true);
   }
 
   function cleanupSession() {
-    unlockYouTubePlayer();
+    unlockPlayerControls();
     if (!session) return;
 
     const current = session;
@@ -287,7 +282,7 @@
 
     // Stop any active loop so simpleLoop does not seek during downloading
     looper.stopLoop();
-    lockYouTubePlayer();
+    lockPlayerControls();
 
     const mime = isMp3
       ? utils.pickSupportedAudioRecorderMime()
@@ -514,7 +509,7 @@
     }
   });
 
-  window.addEventListener("yt-navigate-finish", () => {
+  platform.onNavigate(() => {
     if (location.href !== lastUrl) {
       lastUrl = location.href;
       cancelDownload();

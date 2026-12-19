@@ -9,12 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Multi-platform support for **Bilibili** (`bilibili.com` including `/video/BV...`, `/en/video/BV...`, `/bangumi/play/...`, and `bilibili.tv`) via a dynamic Platform Adapter layer (`platforms/base.js`, `platforms/youtube.js`, `platforms/bilibili.js`, `platforms/registry.js`) with centralized fallback `SELECTORS` for easy maintenance.
+- Active platform indicator (`YouTube` / `Bilibili`) displayed on both the on-page timeline header and the extension popup, with updated `en` / `vi` / `zh` (`哔哩哔哩（Bilibili）`) localizations.
+- Bilibili Storyboard preview support (`parseBilibiliVideoshot` via `/x/player/videoshot`) integrated into the timeline filmstrip, hover/drag preview, and zoom viewport, plus unit tests (`tests/platforms.test.js`).
 - Timeline Zoom In / Zoom Out & Pan (`utils/timeline-zoom.js`) with header zoom controls (`−`, `1x`, `+`, `Fit`), `Ctrl/Cmd + Wheel` cursor-anchored zoom, `Shift + Wheel` / horizontal pan, edge auto-pan while dragging handles, minimap scrollbar, and viewport-synced Storyboard filmstrip + unit tests (`tests/timeline-zoom.test.js`).
 - Standalone YouTube Storyboard preview module (`storyboard-bridge.js`, `utils/storyboard.js`, `storyboard-ui.js`, `assets/css/storyboard.css`) adding a responsive filmstrip track and floating frame + timestamp preview on hover/drag, with smart sheet caching/prefetching and fallback when unavailable.
 - Unified **Loop this segment** / **Stop loop** toggle button in the popup synced in real time with the on-page timeline (`STATE_CHANGED`).
 
 ### Fixed
 
+- Reset persisted playback speed back to **1x (Normal)** on page load/reload for both YouTube (`movie_player.setPlaybackRate(1)` + clearing `yt-player-playback-rate`) and Bilibili (`bpx_player_profile` + HTML5 video rate) without interfering with manual speed changes afterwards.
 - Auto-return to `startTime` when seeking outside an active loop (before start or after end via YouTube player, shortcuts, or extension timeline), while allowing handle drag previews.
 - Reschedule the active loop timer when seeking inside the loop range or changing `playbackRate`.
 

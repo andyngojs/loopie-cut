@@ -3,9 +3,58 @@
   const EVENT_REQUEST = "loopie-storyboard-request";
   const MAX_RETRIES = 12;
   const RETRY_DELAY_MS = 350;
+  const SPEED_RESET_WINDOW_MS = 3500;
 
   let retryTimerId = null;
   let lastDispatchedKey = null;
+
+  /**
+   * Resets YouTube's persisted playback rate back to 1x (Normal) once on page
+   * load/reload without interfering with manual speed changes afterwards.
+   */
+  function resetYouTubePlaybackRateOnLoad() {
+    try {
+      sessionStorage.removeItem("yt-player-playback-rate");
+    } catch {
+      // Ignore storage restrictions
+    }
+
+    const deadline = Date.now() + SPEED_RESET_WINDOW_MS;
+
+    const applyNormalRate = () => {
+      if (Date.now() > deadline) return;
+
+      try {
+        const player = document.getElementById("movie_player");
+        if (player && typeof player.setPlaybackRate === "function") {
+          const current =
+            typeof player.getPlaybackRate === "function"
+              ? player.getPlaybackRate()
+              : 1;
+          if (current !== 1) {
+            player.setPlaybackRate(1);
+          }
+        }
+
+        const video =
+          player?.querySelector("video") || document.querySelector("video");
+        if (video && video.playbackRate !== 1) {
+          video.playbackRate = 1;
+        }
+      } catch {
+        // Ignore transient player errors during bootstrap
+      }
+    };
+
+    applyNormalRate();
+
+    const checkInterval = setInterval(() => {
+      applyNormalRate();
+      if (Date.now() > deadline) {
+        clearInterval(checkInterval);
+      }
+    }, 300);
+  }
 
   function getUrlVideoId() {
     if (location.pathname !== "/watch") return null;
@@ -128,5 +177,6 @@
     publishWhenReady({ force: false, attempt: 0 });
   });
 
+  resetYouTubePlaybackRateOnLoad();
   publishWhenReady({ force: true, attempt: 0 });
 })();

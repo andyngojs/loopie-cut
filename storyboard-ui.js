@@ -1,5 +1,6 @@
 (() => {
   const sb = globalThis.LoopieStoryboard;
+  const platform = globalThis.LoopiePlatform;
   if (!sb) return;
 
   const EVENT_SPEC = "loopie-storyboard-spec";
@@ -420,7 +421,43 @@
     void renderFilmstrip();
   }
 
+  async function fetchBilibiliVideoshot(videoId) {
+    if (!platform || platform.id !== "bilibili") return;
+    const bvid =
+      typeof platform.getBvid === "function" ? platform.getBvid() : null;
+    if (!bvid) return;
+
+    const token = cache.getGeneration();
+    try {
+      const url = `https://api.bilibili.com/x/player/videoshot?bvid=${encodeURIComponent(bvid)}&index=1`;
+      const res = await fetch(url, { credentials: "include" });
+      if (!res.ok) return;
+      const json = await res.json();
+      if (token !== cache.getGeneration() || currentVideoId !== videoId) return;
+      if (json?.code !== 0 || !json?.data) return;
+
+      const parsed = sb.parseBilibiliVideoshot(json.data, getEffectiveDuration());
+      if (!parsed) return;
+
+      parsedStoryboard = parsed;
+      filmstripLevel = sb.pickFilmstripLevel(
+        parsedStoryboard.levels,
+        sb.DEFAULT_FILMSTRIP_HEIGHT,
+      );
+      previewLevel = sb.pickPreviewLevel(parsedStoryboard.levels);
+      void renderFilmstrip();
+    } catch {
+      // Gracefully fall back to solid timeline track when videoshot is unavailable
+    }
+  }
+
   function requestSpecFromBridge() {
+    if (platform?.id === "bilibili") {
+      if (currentVideoId) {
+        void fetchBilibiliVideoshot(currentVideoId);
+      }
+      return;
+    }
     window.dispatchEvent(new CustomEvent(EVENT_REQUEST));
   }
 

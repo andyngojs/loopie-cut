@@ -2,7 +2,9 @@
   globalThis.LoopieI18nLocales = globalThis.LoopieI18nLocales || {};
 
   globalThis.LoopieI18nLocales.en = {
-    popupSubtitle: "Cut, loop & export YouTube clips",
+    popupSubtitle: "Cut, loop & export YouTube & Bilibili clips",
+    watchingOnLabel: "Watching on {platform}",
+    platformUnsupported: "Not on YouTube or Bilibili",
     startTimeLabel: "Start time",
     endTimeLabel: "End time",
     startPlaceholder: "0:16 or 16",
@@ -26,9 +28,9 @@
     statusRecording: "Downloading",
     msgLoopingRange: "Looping {start} → {end}",
     msgAdWillLoop: "Ad playing — will loop {start} → {end} after ad.",
-    msgOpenVideo: "Open a YouTube video to start looping.",
+    msgOpenVideo: "Open a YouTube or Bilibili video to start looping.",
     msgAdCanSetLoop: "Ad is playing — you can still set your loop now.",
-    msgOpenYouTubeTab: "Open a YouTube tab (and reload if just installed).",
+    msgOpenYouTubeTab: "Open a YouTube or Bilibili tab (and reload if just installed).",
     msgAdWaitCapture:
       "Ad is playing — wait for the main video to capture time.",
     msgNoCurrentTime: "Could not read current video time.",
@@ -37,10 +39,10 @@
     msgExceedsDuration: "End time exceeds video length ({duration}).",
     msgLoopFailed: "Failed to start loop.",
     msgCannotReachReload:
-      "Could not reach YouTube player. Reload the tab and try again.",
+      "Could not reach video player. Reload the tab and try again.",
     msgLoopStopped: "Loop stopped.",
-    msgCannotReach: "Could not reach YouTube player.",
-    msgPlayerNotFound: "YouTube player not found!",
+    msgCannotReach: "Could not reach video player.",
+    msgPlayerNotFound: "Video player not found!",
     hideBtn: "Hide",
     showBtn: "Show",
     zoomInTitle: "Zoom in timeline (Ctrl + scroll)",

@@ -2,7 +2,9 @@
   globalThis.LoopieI18nLocales = globalThis.LoopieI18nLocales || {};
 
   globalThis.LoopieI18nLocales.vi = {
-    popupSubtitle: "Cắt, lặp & tải đoạn video YouTube",
+    popupSubtitle: "Cắt, lặp & tải đoạn video YouTube & Bilibili",
+    watchingOnLabel: "Đang xem: {platform}",
+    platformUnsupported: "Chưa mở tab YouTube hoặc Bilibili",
     startTimeLabel: "Thời gian bắt đầu",
     endTimeLabel: "Thời gian kết thúc",
     startPlaceholder: "0:16 hoặc 16",
@@ -27,10 +29,10 @@
     msgLoopingRange: "Đang lặp {start} → {end}",
     msgAdWillLoop:
       "Đang phát quảng cáo — sẽ lặp {start} → {end} sau khi hết QC.",
-    msgOpenVideo: "Hãy mở một video YouTube để bắt đầu lặp.",
+    msgOpenVideo: "Hãy mở một video YouTube hoặc Bilibili để bắt đầu lặp.",
     msgAdCanSetLoop:
       "Đang phát quảng cáo — bạn vẫn có thể đặt đoạn lặp ngay lúc này.",
-    msgOpenYouTubeTab: "Hãy mở tab YouTube (và tải lại trang nếu vừa cài).",
+    msgOpenYouTubeTab: "Hãy mở tab YouTube hoặc Bilibili (và tải lại trang nếu vừa cài).",
     msgAdWaitCapture:
       "Đang phát quảng cáo — hãy đợi video chính để lấy thời gian.",
     msgNoCurrentTime: "Không thể đọc thời gian hiện tại của video.",
@@ -40,10 +42,10 @@
       "Thời gian kết thúc vượt quá độ dài video ({duration}).",
     msgLoopFailed: "Không thể bắt đầu lặp.",
     msgCannotReachReload:
-      "Không kết nối được trình phát YouTube. Hãy tải lại tab và thử lại.",
+      "Không kết nối được trình phát video. Hãy tải lại tab và thử lại.",
     msgLoopStopped: "Đã dừng lặp.",
-    msgCannotReach: "Không kết nối được trình phát YouTube.",
-    msgPlayerNotFound: "Không tìm thấy YouTube player!",
+    msgCannotReach: "Không kết nối được trình phát video.",
+    msgPlayerNotFound: "Không tìm thấy trình phát video!",
     hideBtn: "Ẩn",
     showBtn: "Hiện",
     zoomInTitle: "Phóng to timeline (Ctrl + cuộn)",

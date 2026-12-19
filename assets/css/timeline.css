@@ -159,6 +159,36 @@
   color: var(--ytl-text);
 }
 
+.yt-looper__platform {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: var(--ytl-radius-pill);
+  border: 1px solid var(--ytl-border);
+  background: var(--ytl-surface);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ytl-muted);
+  white-space: nowrap;
+}
+
+.yt-looper__platform-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--ytl-muted);
+}
+
+.yt-looper__platform--youtube .yt-looper__platform-dot {
+  background: #ff0033;
+}
+
+.yt-looper__platform--bilibili .yt-looper__platform-dot {
+  background: #fb7299;
+}
+
 .yt-looper__range {
   font-size: 12px;
   font-weight: 500;
@@ -595,16 +625,26 @@
 }
 
 /* ==========================================================================
-   YouTube Native Player Lock (Active During Segment Download)
+   Native Player Lock (Active During Segment Download)
    ========================================================================== */
 #movie_player.yt-looper-player-locked .ytp-play-button,
 #movie_player.yt-looper-player-locked .ytp-progress-bar-container,
-#movie_player.yt-looper-player-locked .html5-video-container {
+#movie_player.yt-looper-player-locked .html5-video-container,
+#bilibili-player.yt-looper-player-locked .bpx-player-ctrl-play,
+#bilibili-player.yt-looper-player-locked .bpx-player-progress-wrap,
+#bilibili-player.yt-looper-player-locked .bpx-player-video-wrap,
+.bpx-player-container.yt-looper-player-locked .bpx-player-ctrl-play,
+.bpx-player-container.yt-looper-player-locked .bpx-player-progress-wrap,
+.bpx-player-container.yt-looper-player-locked .bpx-player-video-wrap {
   pointer-events: none !important;
 }
 
 #movie_player.yt-looper-player-locked .ytp-play-button,
-#movie_player.yt-looper-player-locked .ytp-progress-bar-container {
+#movie_player.yt-looper-player-locked .ytp-progress-bar-container,
+#bilibili-player.yt-looper-player-locked .bpx-player-ctrl-play,
+#bilibili-player.yt-looper-player-locked .bpx-player-progress-wrap,
+.bpx-player-container.yt-looper-player-locked .bpx-player-ctrl-play,
+.bpx-player-container.yt-looper-player-locked .bpx-player-progress-wrap {
   opacity: 0.45 !important;
   cursor: not-allowed !important;
 }

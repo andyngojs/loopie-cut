@@ -183,6 +183,41 @@ test("createSheetCache deduplicates, caches, invalidates on video switch, and pr
   assert.equal(stale, null);
 });
 
+test("parseBilibiliVideoshot normalizes Bilibili videoshot JSON and maps timestamps", () => {
+  const biliData = {
+    img_x_len: 10,
+    img_y_len: 10,
+    img_x_size: 160,
+    img_y_size: 90,
+    image: [
+      "//i0.hdslb.com/bfs/videoshot/12345.jpg",
+      "//i0.hdslb.com/bfs/videoshot/12345-1.jpg",
+    ],
+    index: [0, 5, 12, 20, 35],
+  };
+
+  const parsed = sb.parseBilibiliVideoshot(biliData, 40);
+  assert.ok(parsed);
+  assert.equal(parsed.provider, "bilibili");
+  assert.equal(parsed.levels.length, 1);
+
+  const lvl = parsed.levels[0];
+  assert.equal(lvl.totalFrames, 5);
+  assert.equal(lvl.width, 160);
+  assert.equal(lvl.height, 90);
+  assert.equal(
+    sb.buildSheetUrl(parsed.baseUrl, lvl, 0),
+    "https://i0.hdslb.com/bfs/videoshot/12345.jpg",
+  );
+
+  // Closest to 13s is index[2] = 12s -> frameIndex 2 -> row 0, col 2
+  const frame = sb.getFrameDescriptor(parsed.baseUrl, lvl, 13, 40);
+  assert.equal(frame.frameIndex, 2);
+  assert.equal(frame.row, 0);
+  assert.equal(frame.col, 2);
+  assert.equal(frame.url, "https://i0.hdslb.com/bfs/videoshot/12345.jpg");
+});
+
 test("manifest.json is valid and all referenced extension assets exist", () => {
   const rootDir = path.resolve(__dirname, "..");
   const manifestPath = path.join(rootDir, "manifest.json");

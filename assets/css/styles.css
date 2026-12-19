@@ -72,7 +72,45 @@ body {
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
+}
+
+.looper__platform {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  margin-bottom: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.looper__platform-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--color-muted);
+}
+
+.looper__platform--youtube {
+  color: var(--color-text);
+}
+
+.looper__platform--youtube .looper__platform-dot {
+  background: #ff0033;
+}
+
+.looper__platform--bilibili {
+  color: var(--color-text);
+}
+
+.looper__platform--bilibili .looper__platform-dot {
+  background: #fb7299;
 }
 
 .looper__title {
