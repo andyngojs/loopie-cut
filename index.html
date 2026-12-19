@@ -116,6 +116,38 @@
         </div>
 
         <div class="looper__setting">
+          <label class="looper__switch" for="captionToggle">
+            <span class="looper__switch-label" data-i18n="captionToggleLabel">
+              Caption (ZH + Pinyin)
+            </span>
+            <input
+              id="captionToggle"
+              class="looper__switch-input"
+              type="checkbox"
+            />
+            <span class="looper__switch-slider" aria-hidden="true"></span>
+          </label>
+          <div id="captionOptions" class="looper__caption-options">
+            <label
+              id="captionEnOption"
+              class="looper__checkbox"
+              for="captionShowEn"
+            >
+              <input id="captionShowEn" type="checkbox" checked />
+              <span data-i18n="captionOptionEn">English</span>
+            </label>
+            <label
+              id="captionViOption"
+              class="looper__checkbox"
+              for="captionShowVi"
+            >
+              <input id="captionShowVi" type="checkbox" />
+              <span data-i18n="captionOptionVi">Vietnamese</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="looper__setting">
           <div class="looper__setting-row">
             <label
               class="looper__switch-label"

@@ -211,6 +211,38 @@ body {
   padding-top: 2px;
 }
 
+.looper__caption-options {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px 2px;
+  font-size: 11px;
+  color: var(--color-muted);
+}
+
+.looper__caption-options--hidden {
+  display: none;
+}
+
+.looper__checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  color: var(--color-text);
+  font-weight: 500;
+}
+
+.looper__checkbox--hidden {
+  display: none;
+}
+
+.looper__checkbox input {
+  accent-color: var(--color-accent);
+  cursor: pointer;
+  margin: 0;
+}
+
 .looper__switch {
   display: flex;
   align-items: center;

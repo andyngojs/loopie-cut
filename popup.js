@@ -5,6 +5,9 @@ const { t } = i18n;
 
 const STORAGE_KEY = "segmentLooperInputs";
 const TIMELINE_ENABLED_KEY = "showTimelineUI";
+const CAPTION_ENABLED_KEY = "captionEnabled";
+const CAPTION_SHOW_EN_KEY = "captionShowEnglish";
+const CAPTION_SHOW_VI_KEY = "captionShowVietnamese";
 
 const MESSAGE_TYPES = {
   GET_STATUS: "GET_STATUS",
@@ -36,6 +39,12 @@ const dom = {
   setStartCurrentBtn: document.getElementById("setStartCurrent"),
   setEndCurrentBtn: document.getElementById("setEndCurrent"),
   timelineToggle: document.getElementById("timelineToggle"),
+  captionToggle: document.getElementById("captionToggle"),
+  captionOptions: document.getElementById("captionOptions"),
+  captionEnOption: document.getElementById("captionEnOption"),
+  captionViOption: document.getElementById("captionViOption"),
+  captionShowEn: document.getElementById("captionShowEn"),
+  captionShowVi: document.getElementById("captionShowVi"),
   languageSelect: document.getElementById("languageSelect"),
   loopBtn: document.getElementById("loopBtn"),
   statusBadge: document.getElementById("statusBadge"),
@@ -117,14 +126,40 @@ async function saveInputs() {
   }
 }
 
+function renderCaptionOptions() {
+  if (!dom.captionOptions || !dom.captionToggle) return;
+  const enabled = Boolean(dom.captionToggle.checked);
+  dom.captionOptions.classList.toggle(
+    "looper__caption-options--hidden",
+    !enabled,
+  );
+  // In Vietnamese UI, English is always shown by default and Vietnamese is toggleable.
+  // In English & Chinese UI, both English and Vietnamese are toggleable.
+  const isVi = i18n.getLanguage() === "vi";
+  dom.captionEnOption?.classList.toggle("looper__checkbox--hidden", isVi);
+}
+
 async function restoreInputs() {
   try {
     const saved = await chrome.storage.local.get({
       [STORAGE_KEY]: null,
       [TIMELINE_ENABLED_KEY]: true,
+      [CAPTION_ENABLED_KEY]: false,
+      [CAPTION_SHOW_EN_KEY]: true,
+      [CAPTION_SHOW_VI_KEY]: false,
     });
 
     dom.timelineToggle.checked = Boolean(saved[TIMELINE_ENABLED_KEY]);
+    if (dom.captionToggle) {
+      dom.captionToggle.checked = Boolean(saved[CAPTION_ENABLED_KEY]);
+    }
+    if (dom.captionShowEn) {
+      dom.captionShowEn.checked = Boolean(saved[CAPTION_SHOW_EN_KEY]);
+    }
+    if (dom.captionShowVi) {
+      dom.captionShowVi.checked = Boolean(saved[CAPTION_SHOW_VI_KEY]);
+    }
+    renderCaptionOptions();
 
     if (!saved[STORAGE_KEY]) return;
 
@@ -132,6 +167,14 @@ async function restoreInputs() {
     dom.endInput.value = saved[STORAGE_KEY].end ?? "";
   } catch (err) {
     console.warn("Could not restore inputs:", err);
+  }
+}
+
+async function saveCaptionSetting(key, value) {
+  try {
+    await chrome.storage.local.set({ [key]: Boolean(value) });
+  } catch (err) {
+    console.warn("Could not save caption setting:", err);
   }
 }
 
@@ -147,6 +190,7 @@ async function saveLanguagePreference(preference) {
   i18n.setLanguage(preference);
   document.documentElement.lang = i18n.getLanguage();
   i18n.applyDomTranslations(document);
+  renderCaptionOptions();
 
   try {
     await chrome.storage.local.set({
@@ -338,6 +382,16 @@ dom.startInput.addEventListener("input", () => void saveInputs());
 dom.endInput.addEventListener("input", () => void saveInputs());
 dom.timelineToggle.addEventListener("change", (event) => {
   void saveTimelineToggle(event.target.checked);
+});
+dom.captionToggle?.addEventListener("change", (event) => {
+  renderCaptionOptions();
+  void saveCaptionSetting(CAPTION_ENABLED_KEY, event.target.checked);
+});
+dom.captionShowEn?.addEventListener("change", (event) => {
+  void saveCaptionSetting(CAPTION_SHOW_EN_KEY, event.target.checked);
+});
+dom.captionShowVi?.addEventListener("change", (event) => {
+  void saveCaptionSetting(CAPTION_SHOW_VI_KEY, event.target.checked);
 });
 dom.languageSelect.addEventListener("change", (event) => {
   void saveLanguagePreference(event.target.value);

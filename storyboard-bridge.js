@@ -69,10 +69,23 @@
     const lengthSeconds = Number(response.videoDetails?.lengthSeconds);
     const spec =
       response.storyboards?.playerStoryboardSpecRenderer?.spec || null;
+    const rawCaptionTracks =
+      response.captions?.playerCaptionsTracklistRenderer?.captionTracks || [];
+    const captionTracks = Array.isArray(rawCaptionTracks)
+      ? rawCaptionTracks
+          .filter((t) => t && t.baseUrl)
+          .map((t) => ({
+            baseUrl: t.baseUrl,
+            languageCode: t.languageCode || "",
+            kind: t.kind || "",
+            name: t.name?.simpleText || "",
+          }))
+      : [];
 
     return {
       videoId,
       spec: isLive ? null : spec,
+      captionTracks,
       duration: Number.isFinite(lengthSeconds) && lengthSeconds > 0 ? lengthSeconds : 0,
       isLive,
     };
@@ -110,17 +123,24 @@
         return {
           videoId: parsed.videoId,
           spec: parsed.spec,
+          captionTracks: parsed.captionTracks || [],
           duration: parsed.duration,
           matched: true,
         };
       }
     }
 
-    return { videoId: urlVideoId, spec: null, duration: 0, matched: false };
+    return {
+      videoId: urlVideoId,
+      spec: null,
+      captionTracks: [],
+      duration: 0,
+      matched: false,
+    };
   }
 
   function dispatchSpec(payload, { force = false } = {}) {
-    const key = `${payload.videoId || ""}|${payload.spec || ""}`;
+    const key = `${payload.videoId || ""}|${payload.spec || ""}|${(payload.captionTracks || []).length}`;
     if (!force && key === lastDispatchedKey) return;
     lastDispatchedKey = key;
 
@@ -129,6 +149,7 @@
         detail: {
           videoId: payload.videoId,
           spec: payload.spec,
+          captionTracks: payload.captionTracks || [],
           duration: payload.duration,
         },
       }),

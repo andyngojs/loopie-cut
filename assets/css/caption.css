@@ -1,0 +1,104 @@
+/* ==========================================================================
+   LoopieCut Standalone Multi-Language Caption Overlay
+   ========================================================================== */
+
+.loopie-caption {
+  position: absolute;
+  left: 50%;
+  bottom: 58px;
+  transform: translateX(-50%);
+  width: min(92%, 780px);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 60;
+  font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.loopie-caption--hidden {
+  display: none !important;
+}
+
+.loopie-caption__box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(12, 12, 14, 0.82);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
+  text-align: center;
+  max-width: 100%;
+}
+
+.loopie-caption__status {
+  font-size: 11px;
+  font-weight: 500;
+  color: #fbbf24;
+  letter-spacing: 0.01em;
+}
+
+.loopie-caption__status--hidden {
+  display: none;
+}
+
+.loopie-caption__line {
+  line-height: 1.35;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+  word-break: break-word;
+}
+
+.loopie-caption__pinyin {
+  font-size: 13px;
+  font-weight: 500;
+  color: #e5e7eb;
+  letter-spacing: 0.02em;
+}
+
+.loopie-caption__zh {
+  font-size: 19px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.loopie-caption__en {
+  font-size: 14px;
+  font-weight: 500;
+  color: #93c5fd;
+}
+
+.loopie-caption__vi {
+  font-size: 14px;
+  font-weight: 500;
+  color: #6ee7b7;
+}
+
+/* Timeline Header CC Toggle Button */
+.yt-looper__btn--cc {
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: var(--ytl-surface);
+  color: var(--ytl-muted);
+  border: 1px solid var(--ytl-border);
+}
+
+.yt-looper__btn--cc:hover:not(:disabled) {
+  color: var(--ytl-text);
+  background: var(--ytl-track-bg);
+}
+
+.yt-looper__btn--cc-active {
+  background: var(--ytl-accent);
+  color: var(--ytl-on-accent);
+  border-color: var(--ytl-accent);
+}
+
+.yt-looper__btn--cc-active:hover:not(:disabled) {
+  background: var(--ytl-accent-hover);
+  color: var(--ytl-on-accent);
+}
