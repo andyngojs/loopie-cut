@@ -21,7 +21,7 @@ const POPUP_SCRIPTS = [
   "popup.js",
 ];
 
-const CSS_FILES = ["assets/css/styles.css", "assets/css/timeline.css"];
+const EXTRA_CSS_FILES = ["assets/css/styles.css"];
 
 function ensureDir(dirPath) {
   fs.mkdirSync(dirPath, { recursive: true });
@@ -138,7 +138,16 @@ function verifyDist(manifest) {
   }
 
   // Verify JS syntax & Manifest V3 CSP compliance (no eval / new Function)
-  for (const jsFile of ["content.js", "popup.js"]) {
+  const jsToVerify = new Set(["popup.js"]);
+  for (const cs of manifest.content_scripts || []) {
+    for (const jsPath of cs.js || []) {
+      if (!jsPath.startsWith("vendor/")) {
+        jsToVerify.add(jsPath);
+      }
+    }
+  }
+
+  for (const jsFile of jsToVerify) {
     const code = fs.readFileSync(path.join(DIST_DIR, jsFile), "utf8");
     new Function(code);
     if (/\beval\s*\(/.test(code) || /\bnew\s+Function\s*\(/.test(code)) {
@@ -194,32 +203,62 @@ async function main() {
   const manifest = JSON.parse(readUtf8("manifest.json"));
   const version = manifest.version || "1.0.0";
 
-  const contentScripts = (manifest.content_scripts?.[0]?.js || []).filter(
-    (file) => file !== "vendor/lame.min.js",
-  );
+  // 1. Bundle & minify content_scripts (supports both MAIN-world and ISOLATED-world entries)
+  const distContentScripts = [];
+  const copiedVendors = new Set();
 
-  // 1 & 2. Bundle, minify, and (optionally) obfuscate JS
-  const contentBundle = await buildJsBundle(contentScripts, { wrapIife: true });
-  writeDist("content.js", contentBundle);
+  for (const entry of manifest.content_scripts || []) {
+    const jsList = entry.js || [];
+    const vendorFiles = jsList.filter((f) => f.startsWith("vendor/"));
+    const appFiles = jsList.filter((f) => !f.startsWith("vendor/"));
 
+    for (const vf of vendorFiles) {
+      if (!copiedVendors.has(vf)) {
+        copyDist(vf);
+        copiedVendors.add(vf);
+      }
+    }
+
+    if (entry.world === "MAIN") {
+      const outName = appFiles.length === 1 ? appFiles[0] : "main-world.js";
+      if (appFiles.length > 0) {
+        const bundle = await buildJsBundle(appFiles, { wrapIife: false });
+        writeDist(outName, bundle);
+      }
+      distContentScripts.push({
+        ...entry,
+        js: [...vendorFiles, ...(appFiles.length > 0 ? [outName] : [])],
+      });
+    } else {
+      const contentBundle = await buildJsBundle(appFiles, { wrapIife: true });
+      writeDist("content.js", contentBundle);
+      distContentScripts.push({
+        ...entry,
+        js: [...vendorFiles, "content.js"],
+      });
+    }
+  }
+
+  // 2. Bundle & minify popup scripts
   const popupBundle = await buildJsBundle(POPUP_SCRIPTS, { wrapIife: true });
   writeDist("popup.js", popupBundle);
 
-  // 3. Minify CSS & HTML, copy static assets, rewrite manifest.json
-  for (const cssPath of CSS_FILES) {
+  // 3. Minify all CSS files referenced by popup & manifest, copy icons, rewrite manifest.json
+  const cssFiles = new Set(EXTRA_CSS_FILES);
+  for (const cs of manifest.content_scripts || []) {
+    for (const cssPath of cs.css || []) {
+      cssFiles.add(cssPath);
+    }
+  }
+  for (const cssPath of cssFiles) {
     await buildCss(cssPath);
   }
   await buildPopupHtml();
   copyIcons();
-  copyDist("vendor/lame.min.js");
 
   const distManifest = {
     ...manifest,
-    content_scripts: (manifest.content_scripts || []).map((entry, idx) =>
-      idx === 0
-        ? { ...entry, js: ["vendor/lame.min.js", "content.js"] }
-        : entry,
-    ),
+    content_scripts: distContentScripts,
   };
   writeDist("manifest.json", JSON.stringify(distManifest));
 
