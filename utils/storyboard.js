@@ -244,20 +244,33 @@
 
   /**
    * Computes evenly spaced filmstrip tile timestamps for the given track dimensions.
+   * Supports an optional zoomed window [rangeStartSec, rangeEndSec]; defaults to [0, durationSec].
    */
   function computeFilmstripSamples(
     trackWidth,
     trackHeight,
     durationSec,
     aspectRatio = 16 / 9,
+    rangeStartSec = 0,
+    rangeEndSec = durationSec,
   ) {
+    const startSec = Number.isFinite(rangeStartSec)
+      ? Math.max(rangeStartSec, 0)
+      : 0;
+    const endSec = Number.isFinite(rangeEndSec)
+      ? Math.min(rangeEndSec, durationSec)
+      : durationSec;
+    const spanSec = endSec - startSec;
+
     if (
       !Number.isFinite(trackWidth) ||
       trackWidth <= 0 ||
       !Number.isFinite(trackHeight) ||
       trackHeight <= 0 ||
       !Number.isFinite(durationSec) ||
-      durationSec <= 0
+      durationSec <= 0 ||
+      !Number.isFinite(spanSec) ||
+      spanSec <= 0
     ) {
       return { tileCount: 0, tileWidth: 0, times: [] };
     }
@@ -273,9 +286,9 @@
     const times = [];
 
     for (let i = 0; i < tileCount; i++) {
-      // Sample midpoint of each tile's time range
+      // Sample midpoint of each tile's time range within [startSec, endSec]
       const ratio = (i + 0.5) / tileCount;
-      times.push(ratio * durationSec);
+      times.push(startSec + ratio * spanSec);
     }
 
     return { tileCount, tileWidth, times };

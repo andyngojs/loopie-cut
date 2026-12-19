@@ -130,6 +130,12 @@ test("computeFilmstripSamples scales tile count cleanly across track widths", ()
   assert.equal(standard.tileCount, 10);
   assert.equal(standard.times[0], 10); // midpoint of first 20s slice
   assert.equal(standard.times[9], 190);
+
+  // Zoomed viewport [100, 150] on a 200s video samples strictly within [100, 150]
+  const zoomed = sb.computeFilmstripSamples(850, 48, 200, 16 / 9, 100, 150);
+  assert.equal(zoomed.tileCount, 10);
+  assert.equal(zoomed.times[0], 102.5);
+  assert.equal(zoomed.times[9], 147.5);
 });
 
 test("createSheetCache deduplicates, caches, invalidates on video switch, and prefetches neighbors", async () => {

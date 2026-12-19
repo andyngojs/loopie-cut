@@ -7,6 +7,7 @@
   const PREVIEW_WIDTH = 160;
   const PREVIEW_HEIGHT = 90;
   const SHORT_VIDEO_SHEET_LIMIT = 6;
+  const VIEW_RANGE_DEBOUNCE_MS = 120;
 
   const CSS = {
     trackHasStoryboard: "yt-looper__track--has-storyboard",
@@ -39,8 +40,40 @@
   let pendingHoverRaf = null;
   let pendingHoverClientX = null;
   let idlePreloadHandle = null;
+  let viewRangeTimerId = null;
   let lastRenderedTrackWidth = 0;
   let activePreviewTime = null;
+  let currentViewStart = null;
+  let currentViewEnd = null;
+
+  function cancelViewRangeTimer() {
+    if (viewRangeTimerId !== null) {
+      clearTimeout(viewRangeTimerId);
+      viewRangeTimerId = null;
+    }
+  }
+
+  function getEffectiveViewRange(duration) {
+    if (host?.getViewRange) {
+      const range = host.getViewRange();
+      if (
+        range &&
+        Number.isFinite(range.viewStart) &&
+        Number.isFinite(range.viewEnd) &&
+        range.viewEnd > range.viewStart
+      ) {
+        return { viewStart: range.viewStart, viewEnd: range.viewEnd };
+      }
+    }
+    if (
+      Number.isFinite(currentViewStart) &&
+      Number.isFinite(currentViewEnd) &&
+      currentViewEnd > currentViewStart
+    ) {
+      return { viewStart: currentViewStart, viewEnd: currentViewEnd };
+    }
+    return { viewStart: 0, viewEnd: duration };
+  }
 
   function cancelIdlePreload() {
     if (idlePreloadHandle === null) return;
@@ -131,11 +164,14 @@
 
     const trackHeight = sb.DEFAULT_FILMSTRIP_HEIGHT;
     const aspectRatio = filmstripLevel.width / filmstripLevel.height || 16 / 9;
+    const { viewStart, viewEnd } = getEffectiveViewRange(duration);
     const { tileCount, tileWidth, times } = sb.computeFilmstripSamples(
       trackWidth,
       trackHeight,
       duration,
       aspectRatio,
+      viewStart,
+      viewEnd,
     );
 
     if (tileCount === 0) {
@@ -204,7 +240,9 @@
     const trackWidth = host.trackEl.getBoundingClientRect().width;
     if (!trackWidth) return;
 
-    const ratio = Math.min(Math.max(timeSec / duration, 0), 1);
+    const { viewStart, viewEnd } = getEffectiveViewRange(duration);
+    const span = viewEnd - viewStart || duration;
+    const ratio = Math.min(Math.max((timeSec - viewStart) / span, 0), 1);
     const halfCard = PREVIEW_WIDTH / 2;
     const rawX = ratio * trackWidth;
     const clampedX = Math.min(
@@ -394,6 +432,7 @@
 
   function detach() {
     cancelIdlePreload();
+    cancelViewRangeTimer();
     if (pendingHoverRaf !== null) {
       cancelAnimationFrame(pendingHoverRaf);
       pendingHoverRaf = null;
@@ -481,12 +520,15 @@
     if (videoChanged) {
       currentVideoId = videoId || null;
       currentDuration = Number.isFinite(durationSec) && durationSec > 0 ? durationSec : 0;
+      currentViewStart = null;
+      currentViewEnd = null;
       currentSpecString = null;
       parsedStoryboard = null;
       filmstripLevel = null;
       previewLevel = null;
       cache.invalidate();
       cancelIdlePreload();
+      cancelViewRangeTimer();
       clearFilmstrip();
       hidePreview({ force: true });
       if (currentVideoId) {
@@ -507,6 +549,24 @@
     }
   }
 
+  function setViewRange(viewStart, viewEnd) {
+    if (!Number.isFinite(viewStart) || !Number.isFinite(viewEnd) || viewEnd <= viewStart) {
+      currentViewStart = null;
+      currentViewEnd = null;
+    } else {
+      currentViewStart = viewStart;
+      currentViewEnd = viewEnd;
+    }
+
+    if (!parsedStoryboard || !filmstripLevel || !host?.trackEl) return;
+
+    cancelViewRangeTimer();
+    viewRangeTimerId = setTimeout(() => {
+      viewRangeTimerId = null;
+      void renderFilmstrip();
+    }, VIEW_RANGE_DEBOUNCE_MS);
+  }
+
   function showPreviewAt(timeSec) {
     if (!host || !parsedStoryboard || !previewLevel) return;
     isExternalPreview = true;
@@ -519,6 +579,7 @@
     attach,
     detach,
     setVideo,
+    setViewRange,
     showPreviewAt,
     hidePreview: () => hidePreview({ force: true }),
     hasStoryboard: () => Boolean(parsedStoryboard && filmstripLevel),

@@ -37,6 +37,7 @@
         "utils/locales/zh.js",
         "utils/i18n.js",
         "utils/helpers.js",
+        "utils/timeline-zoom.js",
         "utils/storyboard.js",
         "content.js",
         "segment-downloader.js",

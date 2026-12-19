@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Timeline Zoom In / Zoom Out & Pan (`utils/timeline-zoom.js`) with header zoom controls (`−`, `1x`, `+`, `Fit`), `Ctrl/Cmd + Wheel` cursor-anchored zoom, `Shift + Wheel` / horizontal pan, edge auto-pan while dragging handles, minimap scrollbar, and viewport-synced Storyboard filmstrip + unit tests (`tests/timeline-zoom.test.js`).
 - Standalone YouTube Storyboard preview module (`storyboard-bridge.js`, `utils/storyboard.js`, `storyboard-ui.js`, `assets/css/storyboard.css`) adding a responsive filmstrip track and floating frame + timestamp preview on hover/drag, with smart sheet caching/prefetching and fallback when unavailable.
 - Unified **Loop this segment** / **Stop loop** toggle button in the popup synced in real time with the on-page timeline (`STATE_CHANGED`).
 

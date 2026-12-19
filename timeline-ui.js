@@ -2,6 +2,7 @@
   const looper = window.__segmentLooper;
   const downloader = window.__segmentDownloader;
   const storyboardUI = globalThis.LoopieStoryboardUI;
+  const zoomUtil = globalThis.LoopieTimelineZoom;
   const utils = globalThis.SegmentLooperUtils;
   const i18n = globalThis.LoopieI18n;
   if (!looper || !utils) return;
@@ -12,6 +13,7 @@
   const HOST_ID = "segment-looper-host";
   const MIN_SEGMENT_SEC = 1;
   const TIMELINE_ENABLED_KEY = "showTimelineUI";
+  const EDGE_AUTOPAN_PX = 24;
 
   const CSS_CLASSES = {
     rootCollapsed: "yt-looper--collapsed",
@@ -24,6 +26,11 @@
     noticeHidden: "yt-looper__notice--hidden",
     noticeError: "yt-looper__notice--error",
     handleDragging: "yt-looper__handle--dragging",
+    handleHidden: "yt-looper__handle--hidden",
+    selectionHidden: "yt-looper__selection--hidden",
+    playheadHidden: "yt-looper__playhead--hidden",
+    minimapHidden: "yt-looper__minimap--hidden",
+    zoomBadgeActive: "yt-looper__zoom-badge--active",
     btnBase: "yt-looper__btn",
     btnPrimary: "yt-looper__btn--primary",
     btnStop: "yt-looper__btn--stop",
@@ -37,6 +44,9 @@
     startTime: 0,
     endTime: 0,
     currentTime: 0,
+    zoomLevel: 1,
+    viewStart: 0,
+    viewEnd: 0,
     activeLoop: null,
     isAdPlaying: false,
     isCollapsed: false,
@@ -48,6 +58,7 @@
   };
 
   let dragState = null;
+  let minimapDragState = null;
   let pendingSeekRaf = null;
   let pendingSeekTime = null;
 
@@ -66,16 +77,60 @@
     return new URLSearchParams(location.search).get("v");
   }
 
-  function toPercent(seconds) {
+  function getViewRange() {
+    if (!state.duration || state.duration <= 0) {
+      return { viewStart: 0, viewEnd: 0 };
+    }
+    const viewEnd =
+      state.viewEnd > state.viewStart && state.viewEnd <= state.duration
+        ? state.viewEnd
+        : state.duration;
+    const viewStart = clamp(state.viewStart, 0, Math.max(viewEnd - 0.01, 0));
+    return { viewStart, viewEnd };
+  }
+
+  function toFullPercent(seconds) {
     if (!state.duration || state.duration <= 0) return 0;
     return clamp((seconds / state.duration) * 100, 0, 100);
+  }
+
+  function toViewPercent(seconds) {
+    const { viewStart, viewEnd } = getViewRange();
+    if (zoomUtil) {
+      return zoomUtil.timeToViewPercent(seconds, viewStart, viewEnd);
+    }
+    const span = viewEnd - viewStart;
+    if (!span || span <= 0) return 0;
+    return ((seconds - viewStart) / span) * 100;
   }
 
   function clientXToTime(clientX) {
     const rect = ui.track.getBoundingClientRect();
     if (!rect.width || !state.duration) return 0;
     const ratio = clamp((clientX - rect.left) / rect.width, 0, 1);
-    return ratio * state.duration;
+    const { viewStart, viewEnd } = getViewRange();
+    if (zoomUtil) {
+      return zoomUtil.viewRatioToTime(ratio, viewStart, viewEnd);
+    }
+    return viewStart + ratio * (viewEnd - viewStart);
+  }
+
+  function applyViewRange(nextRange) {
+    if (!nextRange || !state.duration) return;
+    state.zoomLevel = nextRange.zoomLevel;
+    state.viewStart = nextRange.viewStart;
+    state.viewEnd = nextRange.viewEnd;
+    storyboardUI?.setViewRange(state.viewStart, state.viewEnd);
+    renderSelection();
+    renderPlayhead();
+    renderZoomControls();
+  }
+
+  function resetZoom() {
+    state.zoomLevel = 1;
+    state.viewStart = 0;
+    state.viewEnd = state.duration > 0 ? state.duration : 0;
+    storyboardUI?.setViewRange(state.viewStart, state.viewEnd);
   }
 
   function schedulePreviewSeek(seconds) {
@@ -102,9 +157,54 @@
             <span class="yt-looper__range" data-ref="rangeText">0:00 – 0:00</span>
             <span class="yt-looper__status yt-looper__status--idle" data-ref="statusBadge">Idle</span>
           </div>
-          <button type="button" class="yt-looper__btn yt-looper__btn--icon" data-ref="collapseBtn">
-            ${t("hideBtn")}
-          </button>
+          <div class="yt-looper__header-actions">
+            <div class="yt-looper__zoom-group" data-ref="zoomGroup">
+              <button
+                type="button"
+                class="yt-looper__zoom-btn"
+                data-ref="zoomOutBtn"
+                title="${t("zoomOutTitle")}"
+                data-i18n-title="zoomOutTitle"
+                aria-label="${t("zoomOutTitle")}"
+                data-i18n-aria-label="zoomOutTitle"
+              >
+                −
+              </button>
+              <button
+                type="button"
+                class="yt-looper__zoom-btn yt-looper__zoom-badge"
+                data-ref="zoomResetBtn"
+                title="${t("zoomResetTitle")}"
+                data-i18n-title="zoomResetTitle"
+              >
+                1x
+              </button>
+              <button
+                type="button"
+                class="yt-looper__zoom-btn"
+                data-ref="zoomInBtn"
+                title="${t("zoomInTitle")}"
+                data-i18n-title="zoomInTitle"
+                aria-label="${t("zoomInTitle")}"
+                data-i18n-aria-label="zoomInTitle"
+              >
+                +
+              </button>
+              <button
+                type="button"
+                class="yt-looper__zoom-btn"
+                data-ref="zoomFitBtn"
+                title="${t("zoomFitTitle")}"
+                data-i18n-title="zoomFitTitle"
+                data-i18n="zoomFitBtn"
+              >
+                ${t("zoomFitBtn")}
+              </button>
+            </div>
+            <button type="button" class="yt-looper__btn yt-looper__btn--icon" data-ref="collapseBtn">
+              ${t("hideBtn")}
+            </button>
+          </div>
         </header>
 
         <div class="yt-looper__body">
@@ -147,8 +247,15 @@
               <div class="yt-looper__playhead" data-ref="playhead"></div>
             </div>
 
+            <div class="yt-looper__minimap yt-looper__minimap--hidden" data-ref="minimap">
+              <div class="yt-looper__minimap-selection" data-ref="minimapSelection"></div>
+              <div class="yt-looper__minimap-playhead" data-ref="minimapPlayhead"></div>
+              <div class="yt-looper__minimap-viewport" data-ref="minimapViewport"></div>
+            </div>
+
             <div class="yt-looper__scale">
-              <span>0:00</span>
+              <span data-ref="scaleStart">0:00</span>
+              <span data-ref="scaleMid"></span>
               <span data-ref="durationLabel">0:00</span>
             </div>
           </div>
@@ -222,6 +329,10 @@
       root: root.querySelector(".yt-looper"),
       rangeText: get("rangeText"),
       statusBadge: get("statusBadge"),
+      zoomOutBtn: get("zoomOutBtn"),
+      zoomResetBtn: get("zoomResetBtn"),
+      zoomInBtn: get("zoomInBtn"),
+      zoomFitBtn: get("zoomFitBtn"),
       collapseBtn: get("collapseBtn"),
       notice: get("notice"),
       timeline: get("timeline"),
@@ -234,6 +345,12 @@
       tooltipStart: get("tooltipStart"),
       tooltipEnd: get("tooltipEnd"),
       playhead: get("playhead"),
+      minimap: get("minimap"),
+      minimapSelection: get("minimapSelection"),
+      minimapPlayhead: get("minimapPlayhead"),
+      minimapViewport: get("minimapViewport"),
+      scaleStart: get("scaleStart"),
+      scaleMid: get("scaleMid"),
       durationLabel: get("durationLabel"),
       setStartBtn: get("setStartBtn"),
       setEndBtn: get("setEndBtn"),
@@ -297,6 +414,7 @@
     storyboardUI?.attach({
       trackEl: ui.track,
       getDuration: () => state.duration,
+      getViewRange,
       clientXToTime,
       isDisabled: () => state.isAdPlaying || !state.duration || isDownloadBusy(),
       formatTime,
@@ -353,21 +471,65 @@
 
   function renderPlayhead() {
     if (!ui) return;
-    ui.playhead.style.left = `${toPercent(state.currentTime)}%`;
+    const viewPct = toViewPercent(state.currentTime);
+    const isOutOfView = viewPct < 0 || viewPct > 100;
+    ui.playhead.classList.toggle(CSS_CLASSES.playheadHidden, isOutOfView);
+    if (!isOutOfView) {
+      ui.playhead.style.left = `${viewPct}%`;
+    }
+    if (ui.minimapPlayhead) {
+      ui.minimapPlayhead.style.left = `${toFullPercent(state.currentTime)}%`;
+    }
+  }
+
+  function renderZoomControls() {
+    if (!ui || !zoomUtil) return;
+    const hasDuration = Number.isFinite(state.duration) && state.duration > 0;
+    const canEdit = hasDuration && !state.isAdPlaying && !isDownloadBusy();
+    const maxZoom = zoomUtil.getMaxZoom(state.duration);
+    const canZoom = canEdit && maxZoom > 1.05;
+    const isZoomed = state.zoomLevel > 1.01;
+    const hasSubSelection =
+      hasDuration &&
+      (state.startTime > 0.5 || state.endTime < state.duration - 0.5);
+
+    ui.zoomOutBtn.disabled = !canZoom || !isZoomed;
+    ui.zoomInBtn.disabled = !canZoom || state.zoomLevel >= maxZoom - 0.01;
+    ui.zoomResetBtn.disabled = !canZoom || !isZoomed;
+    ui.zoomResetBtn.textContent = zoomUtil.formatZoomLabel(state.zoomLevel);
+    ui.zoomResetBtn.classList.toggle(CSS_CLASSES.zoomBadgeActive, isZoomed);
+    ui.zoomFitBtn.disabled = !canZoom || !hasSubSelection;
   }
 
   function renderSelection() {
     if (!ui) return;
 
     const hasDuration = Number.isFinite(state.duration) && state.duration > 0;
-    const startPct = hasDuration ? toPercent(state.startTime) : 0;
-    const endPct = hasDuration ? toPercent(state.endTime) : 100;
-    const widthPct = Math.max(endPct - startPct, 0);
+    const { viewStart, viewEnd } = getViewRange();
 
-    ui.selection.style.left = `${startPct}%`;
+    const rawStartPct = hasDuration ? toViewPercent(state.startTime) : 0;
+    const rawEndPct = hasDuration ? toViewPercent(state.endTime) : 100;
+    const isSelectionInView = !hasDuration || (rawEndPct >= 0 && rawStartPct <= 100);
+
+    const visibleStartPct = clamp(rawStartPct, 0, 100);
+    const visibleEndPct = clamp(rawEndPct, 0, 100);
+    const widthPct = Math.max(visibleEndPct - visibleStartPct, 0);
+
+    ui.selection.classList.toggle(CSS_CLASSES.selectionHidden, !isSelectionInView);
+    ui.selection.style.left = `${visibleStartPct}%`;
     ui.selection.style.width = `${widthPct}%`;
-    ui.dimLeft.style.width = `${startPct}%`;
-    ui.dimRight.style.width = `${Math.max(100 - endPct, 0)}%`;
+
+    ui.handleStart.classList.toggle(
+      CSS_CLASSES.handleHidden,
+      hasDuration && (rawStartPct < -0.5 || rawStartPct > 100.5),
+    );
+    ui.handleEnd.classList.toggle(
+      CSS_CLASSES.handleHidden,
+      hasDuration && (rawEndPct < -0.5 || rawEndPct > 100.5),
+    );
+
+    ui.dimLeft.style.width = `${isSelectionInView ? visibleStartPct : 100}%`;
+    ui.dimRight.style.width = `${isSelectionInView ? Math.max(100 - visibleEndPct, 0) : 0}%`;
 
     const startText = formatTime(state.startTime);
     const endText = formatTime(state.endTime);
@@ -378,7 +540,27 @@
     ui.rangeText.textContent = hasDuration
       ? `${startText} – ${endText} (${lengthText})`
       : "0:00 – 0:00";
-    ui.durationLabel.textContent = hasDuration ? formatTime(state.duration) : "0:00";
+
+    ui.scaleStart.textContent = hasDuration ? formatTime(viewStart) : "0:00";
+    ui.scaleMid.textContent =
+      hasDuration && state.zoomLevel > 1.01
+        ? formatTime((viewStart + viewEnd) / 2)
+        : "";
+    ui.durationLabel.textContent = hasDuration ? formatTime(viewEnd) : "0:00";
+
+    const showMinimap = hasDuration && state.zoomLevel > 1.01;
+    ui.minimap.classList.toggle(CSS_CLASSES.minimapHidden, !showMinimap);
+    if (showMinimap) {
+      const fullStartPct = toFullPercent(state.startTime);
+      const fullEndPct = toFullPercent(state.endTime);
+      const vpStartPct = toFullPercent(viewStart);
+      const vpEndPct = toFullPercent(viewEnd);
+
+      ui.minimapSelection.style.left = `${fullStartPct}%`;
+      ui.minimapSelection.style.width = `${Math.max(fullEndPct - fullStartPct, 0)}%`;
+      ui.minimapViewport.style.left = `${vpStartPct}%`;
+      ui.minimapViewport.style.width = `${Math.max(vpEndPct - vpStartPct, 2)}%`;
+    }
 
     ui.handleStart.setAttribute("aria-valuemin", "0");
     ui.handleStart.setAttribute("aria-valuemax", String(Math.floor(state.duration)));
@@ -510,6 +692,7 @@
     renderSelection();
     renderPlayhead();
     renderControlsAndStatus();
+    renderZoomControls();
   }
 
   function resetForNewVideo(videoId) {
@@ -518,6 +701,9 @@
     state.startTime = 0;
     state.endTime = 0;
     state.currentTime = 0;
+    state.zoomLevel = 1;
+    state.viewStart = 0;
+    state.viewEnd = 0;
     state.activeLoop = null;
     state.hasInitializedRange = false;
     storyboardUI?.setVideo(videoId, 0);
@@ -533,6 +719,7 @@
       state.startTime = 0;
       state.endTime = duration;
       state.hasInitializedRange = true;
+      resetZoom();
     } else {
       state.endTime = clamp(state.endTime, MIN_SEGMENT_SEC, duration);
       state.startTime = clamp(
@@ -540,6 +727,9 @@
         0,
         Math.max(state.endTime - MIN_SEGMENT_SEC, 0)
       );
+      if (state.viewEnd <= state.viewStart || state.viewEnd > duration) {
+        resetZoom();
+      }
     }
 
     storyboardUI?.setVideo(state.videoId, duration);
@@ -629,17 +819,49 @@
     }
   }
 
+  function maybeAutoPanNearEdge(clientX) {
+    if (!zoomUtil || state.zoomLevel <= 1.01 || !state.duration) return;
+    const rect = ui.track.getBoundingClientRect();
+    if (!rect.width) return;
+
+    const { viewStart, viewEnd } = getViewRange();
+    const viewSpan = viewEnd - viewStart;
+    if (viewSpan <= 0) return;
+
+    let deltaSec = 0;
+    if (clientX < rect.left + EDGE_AUTOPAN_PX && viewStart > 0) {
+      deltaSec = -viewSpan * 0.04;
+    } else if (clientX > rect.right - EDGE_AUTOPAN_PX && viewEnd < state.duration) {
+      deltaSec = viewSpan * 0.04;
+    }
+
+    if (deltaSec !== 0) {
+      const next = zoomUtil.panRange({
+        duration: state.duration,
+        viewStart,
+        viewEnd,
+        deltaSec,
+      });
+      state.zoomLevel = next.zoomLevel;
+      state.viewStart = next.viewStart;
+      state.viewEnd = next.viewEnd;
+      storyboardUI?.setViewRange(state.viewStart, state.viewEnd);
+    }
+  }
+
   function handlePointerMove(event) {
     if (!dragState || event.pointerId !== dragState.pointerId) return;
 
     const minGap = Math.min(MIN_SEGMENT_SEC, state.duration);
 
     if (dragState.mode === "start") {
+      maybeAutoPanNearEdge(event.clientX);
       const targetTime = clientXToTime(event.clientX);
       state.startTime = clamp(targetTime, 0, Math.max(state.endTime - minGap, 0));
       schedulePreviewSeek(state.startTime);
       storyboardUI?.showPreviewAt(state.startTime);
     } else if (dragState.mode === "end") {
+      maybeAutoPanNearEdge(event.clientX);
       const targetTime = clientXToTime(event.clientX);
       state.endTime = clamp(
         targetTime,
@@ -652,8 +874,10 @@
       const rect = ui.track.getBoundingClientRect();
       if (!rect.width) return;
 
+      const { viewStart, viewEnd } = getViewRange();
+      const viewSpan = viewEnd - viewStart || state.duration;
       const deltaSeconds =
-        ((event.clientX - dragState.originX) / rect.width) * state.duration;
+        ((event.clientX - dragState.originX) / rect.width) * viewSpan;
       const segmentLength = dragState.initialEnd - dragState.initialStart;
 
       const nextStart = clamp(
@@ -666,6 +890,8 @@
     }
 
     renderSelection();
+    renderPlayhead();
+    renderZoomControls();
   }
 
   function endDrag(event) {
@@ -799,6 +1025,131 @@
     looper.startLoop(state.startTime, state.endTime);
   }
 
+  function getDefaultZoomAnchor() {
+    const hasSubSelection =
+      state.startTime > 0.5 || state.endTime < state.duration - 0.5;
+    if (hasSubSelection) {
+      return (state.startTime + state.endTime) / 2;
+    }
+    return Number.isFinite(state.currentTime) ? state.currentTime : state.duration / 2;
+  }
+
+  function handleZoomByFactor(factor, anchorTime = null) {
+    if (!zoomUtil || !state.duration || state.isAdPlaying || isDownloadBusy()) return;
+    const { viewStart, viewEnd } = getViewRange();
+    const next = zoomUtil.computeZoomedRange({
+      duration: state.duration,
+      viewStart,
+      viewEnd,
+      targetZoom: state.zoomLevel * factor,
+      anchorTime: anchorTime !== null ? anchorTime : getDefaultZoomAnchor(),
+    });
+    applyViewRange(next);
+  }
+
+  function handleZoomReset() {
+    if (!zoomUtil || !state.duration) return;
+    applyViewRange({ zoomLevel: 1, viewStart: 0, viewEnd: state.duration });
+  }
+
+  function handleZoomFit() {
+    if (!zoomUtil || !state.duration || state.isAdPlaying || isDownloadBusy()) return;
+    const next = zoomUtil.fitSelectionRange({
+      duration: state.duration,
+      startTime: state.startTime,
+      endTime: state.endTime,
+    });
+    applyViewRange(next);
+  }
+
+  function handleTrackWheel(event) {
+    if (!zoomUtil || !state.duration || state.isAdPlaying || isDownloadBusy()) return;
+
+    // Ctrl/Cmd + Wheel (or macOS trackpad pinch) -> zoom anchored at cursor
+    if (event.ctrlKey || event.metaKey) {
+      event.preventDefault();
+      const anchorTime = clientXToTime(event.clientX);
+      const factor = event.deltaY < 0 ? 1.25 : 1 / 1.25;
+      handleZoomByFactor(factor, anchorTime);
+      return;
+    }
+
+    // Horizontal wheel or Shift + Wheel while zoomed -> pan viewport
+    const isHorizontalIntent =
+      event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY);
+    if (state.zoomLevel > 1.01 && isHorizontalIntent) {
+      event.preventDefault();
+      const { viewStart, viewEnd } = getViewRange();
+      const viewSpan = viewEnd - viewStart;
+      const rawDelta = Math.abs(event.deltaX) > Math.abs(event.deltaY)
+        ? event.deltaX
+        : event.deltaY;
+      const rect = ui.track.getBoundingClientRect();
+      const deltaSec = rect.width > 0 ? (rawDelta / rect.width) * viewSpan : 0;
+      const next = zoomUtil.panRange({
+        duration: state.duration,
+        viewStart,
+        viewEnd,
+        deltaSec,
+      });
+      applyViewRange(next);
+    }
+  }
+
+  function handleMinimapPointerDown(event) {
+    if (!zoomUtil || state.zoomLevel <= 1.01 || !state.duration) return;
+    event.preventDefault();
+    ui.minimap.setPointerCapture(event.pointerId);
+
+    const rect = ui.minimap.getBoundingClientRect();
+    const { viewStart, viewEnd } = getViewRange();
+    const viewSpan = viewEnd - viewStart;
+
+    const isOnThumb = event.target === ui.minimapViewport;
+    if (!isOnThumb && rect.width > 0) {
+      // Jump viewport center directly to clicked position on minimap
+      const clickRatio = clamp((event.clientX - rect.left) / rect.width, 0, 1);
+      const centerTime = clickRatio * state.duration;
+      const next = zoomUtil.normalizeViewRange(
+        state.duration,
+        centerTime - viewSpan / 2,
+        centerTime + viewSpan / 2,
+      );
+      applyViewRange(next);
+    }
+
+    minimapDragState = {
+      pointerId: event.pointerId,
+      originX: event.clientX,
+      initialViewStart: state.viewStart,
+    };
+  }
+
+  function handleMinimapPointerMove(event) {
+    if (!minimapDragState || event.pointerId !== minimapDragState.pointerId) return;
+    const rect = ui.minimap.getBoundingClientRect();
+    if (!rect.width || !state.duration) return;
+
+    const { viewStart, viewEnd } = getViewRange();
+    const viewSpan = viewEnd - viewStart;
+    const deltaTime =
+      ((event.clientX - minimapDragState.originX) / rect.width) * state.duration;
+    const next = zoomUtil.normalizeViewRange(
+      state.duration,
+      minimapDragState.initialViewStart + deltaTime,
+      minimapDragState.initialViewStart + deltaTime + viewSpan,
+    );
+    applyViewRange(next);
+  }
+
+  function handleMinimapPointerUp(event) {
+    if (!minimapDragState || event.pointerId !== minimapDragState.pointerId) return;
+    if (ui.minimap.hasPointerCapture(event.pointerId)) {
+      ui.minimap.releasePointerCapture(event.pointerId);
+    }
+    minimapDragState = null;
+  }
+
   function handleCollapseToggle() {
     state.isCollapsed = !state.isCollapsed;
     ui.root.classList.toggle(CSS_CLASSES.rootCollapsed, state.isCollapsed);
@@ -819,6 +1170,21 @@
     });
 
     ui.track.addEventListener("pointerdown", handleTrackPointerDown);
+    ui.track.addEventListener("wheel", handleTrackWheel, { passive: false });
+
+    ui.minimap.addEventListener("pointerdown", handleMinimapPointerDown);
+    ui.minimap.addEventListener("pointermove", handleMinimapPointerMove);
+    ui.minimap.addEventListener("pointerup", handleMinimapPointerUp);
+    ui.minimap.addEventListener("pointercancel", handleMinimapPointerUp);
+
+    ui.zoomOutBtn.addEventListener("click", () =>
+      handleZoomByFactor(1 / (zoomUtil?.DEFAULT_ZOOM_STEP || 1.6)),
+    );
+    ui.zoomInBtn.addEventListener("click", () =>
+      handleZoomByFactor(zoomUtil?.DEFAULT_ZOOM_STEP || 1.6),
+    );
+    ui.zoomResetBtn.addEventListener("click", handleZoomReset);
+    ui.zoomFitBtn.addEventListener("click", handleZoomFit);
 
     [ui.handleStart, ui.handleEnd, ui.selection].forEach((el) => {
       el.addEventListener("pointermove", handlePointerMove);
