@@ -1,8 +1,6 @@
 # LoopieCut
 
-> Cut, loop, and download any YouTube moment with an on-page timeline—ad-free loop timing, MP4 & MP3 export.
-
-A Chrome Extension that lets you **trim**, **loop**, and **download (MP4 / MP3)** any segment of a YouTube video directly below the player or from the extension popup.
+A browser extension that lets you **trim**, **loop**, and **download (MP4 / MP3)** any segment of a YouTube video directly below the player or from the extension popup.
 
 ---
 
@@ -32,29 +30,6 @@ A Chrome Extension that lets you **trim**, **loop**, and **download (MP4 / MP3)*
 6. **UI Protection & Persistence**
    - Blocks right-click context menu and inspect shortcuts (`F12`, `Ctrl/Cmd+Shift+I/J/C`, `Ctrl+U`) on the extension popup (and right-click on the on-page timeline bar).
    - Persists inputs and preferences in `chrome.storage.local`.
-
----
-
-## Project Structure
-
-```text
-segment-loopie/
-├── manifest.json              # Chrome Extension Manifest V3 configuration
-├── index.html                 # Popup UI (BEM: looper__*, btn--*)
-├── popup.js                   # Popup controller, storage persistence & tab messaging
-├── content.js                 # Core loop engine (simpleLoop), ad observer & shared bridge
-├── segment-downloader.js      # MP4 / MP3 segment download engine & player lock
-├── timeline-ui.js             # On-page timeline trimmer injected below YouTube player
-├── assets/
-│   └── css/
-│       ├── styles.css         # Popup styles (BEM + Light/Dark theme)
-│       └── timeline.css       # On-page timeline & player-lock styles (BEM)
-├── utils/
-│   ├── helpers.js             # Shared helpers (time parsing/formatting, MIME, download, guards)
-│   └── i18n.js                # Internationalization (Auto / EN / VI)
-└── vendor/
-    └── lame.min.js            # Bundled MP3 encoder (192 kbps)
-```
 
 ---
 
@@ -118,4 +93,6 @@ flowchart TD
 
 ---
 
-© Andy — [fb.com/nBaDong](https://fb.com/nBaDong)
+If you find this project useful, please consider giving it a ⭐ **Star** and a **Follow**!
+
+© Andy
