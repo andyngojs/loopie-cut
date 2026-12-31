@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Pause segment capture during ads and while the video is paused, so neither ends up in the downloaded file.
+- Show the finalizing state while a download is being processed, and stop cancelling during preparation from throwing an error.
+
 ## [1.1.0] - 2026-12-19
 
 ### Added

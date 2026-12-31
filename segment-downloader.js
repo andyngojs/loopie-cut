@@ -41,7 +41,7 @@
     RECORDING: "downloading",
     PAUSED_AD: "paused_ad",
     PAUSED_USER: "paused_user",
-    FINALIZING: "downloaded",
+    FINALIZING: "finalizing",
   };
 
   const state = {
@@ -313,7 +313,6 @@
     // Guard against cancellation or ad starting during seek
     if (state.status !== DOWNLOAD_STATUS.PREPARING) {
       video.playbackRate = originalPlaybackRate;
-      unlockYouTubePlayer();
       return { ok: false, error: t("errDownloadCancelled") };
     }
 
@@ -398,8 +397,9 @@
         }
       },
       onVideoPause: () => {
-        if (!session || session.stopping || looper.isAdPlaying()) return;
-        if (recorder.state === "downloading") {
+        // Browsers also fire "pause" right before "ended"
+        if (!session || session.stopping || looper.isAdPlaying() || video.ended) return;
+        if (recorder.state === "recording") {
           recorder.pause();
           setState({ status: DOWNLOAD_STATUS.PAUSED_USER });
         }
@@ -493,8 +493,11 @@
     if (!session || session.stopping) return;
 
     if (looperStatus.isAdPlaying) {
-      if (session.recorder.state === "downloading") {
+      // The player may already have paused the recorder just before the ad
+      if (session.recorder.state === "recording") {
         session.recorder.pause();
+      }
+      if (session.recorder.state === "paused") {
         setState({ status: DOWNLOAD_STATUS.PAUSED_AD });
       }
       return;
