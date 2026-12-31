@@ -1,12 +1,14 @@
-const OFFSCREEN_DOCUMENT_PATH = "offscreen/whisper.html";
+const OFFSCREEN_DOCUMENT_PATH = "offscreen/asr.html";
+const MODEL_STATE_KEY = "captionModel";
 
 const MESSAGE_TYPES = {
   TRANSLATE_TEXT: "TRANSLATE_TEXT",
-  WHISPER_WARMUP: "WHISPER_WARMUP",
-  WHISPER_TRANSCRIBE: "WHISPER_TRANSCRIBE",
-  OFFSCREEN_WHISPER_WARMUP: "OFFSCREEN_WHISPER_WARMUP",
-  OFFSCREEN_WHISPER_TRANSCRIBE: "OFFSCREEN_WHISPER_TRANSCRIBE",
-  WHISPER_PROGRESS: "WHISPER_PROGRESS",
+  CAPTION_MODEL_ENSURE: "CAPTION_MODEL_ENSURE", // A video needs the model
+  CAPTION_MODEL_DOWNLOAD: "CAPTION_MODEL_DOWNLOAD", // The user pressed Download
+  CAPTION_MODEL_DELETE: "CAPTION_MODEL_DELETE",
+  CAPTION_MODEL_STATE: "CAPTION_MODEL_STATE",
+  OFFSCREEN_MODEL_ENSURE: "OFFSCREEN_MODEL_ENSURE",
+  OFFSCREEN_MODEL_DELETE: "OFFSCREEN_MODEL_DELETE",
 };
 
 let creatingOffscreenPromise = null;
@@ -23,12 +25,13 @@ async function hasOffscreenDocument() {
 }
 
 async function ensureOffscreenDocument() {
-  if (await hasOffscreenDocument()) {
+  // Checked first: the page already counts as existing while it is still loading
+  if (creatingOffscreenPromise) {
+    await creatingOffscreenPromise;
     return true;
   }
 
-  if (creatingOffscreenPromise) {
-    await creatingOffscreenPromise;
+  if (await hasOffscreenDocument()) {
     return true;
   }
 
@@ -38,7 +41,7 @@ async function ensureOffscreenDocument() {
         url: OFFSCREEN_DOCUMENT_PATH,
         reasons: ["WORKERS"],
         justification:
-          "Run on-device Whisper WASM/WebGPU speech-to-text inside a Web Worker for video captions.",
+          "Download the on-device speech model and run it in a Web Worker for video captions.",
       });
     } catch (err) {
       // Ignore if already created concurrently
@@ -53,6 +56,50 @@ async function ensureOffscreenDocument() {
   await creatingOffscreenPromise;
   return true;
 }
+
+async function askOffscreen(type) {
+  await ensureOffscreenDocument();
+  try {
+    return await chrome.runtime.sendMessage({ type });
+  } catch {
+    // The page may have closed itself for being idle just before the message arrived
+    await ensureOffscreenDocument();
+    return chrome.runtime.sendMessage({ type });
+  }
+}
+
+async function getModelState() {
+  const saved = await chrome.storage.local.get(MODEL_STATE_KEY);
+  return saved[MODEL_STATE_KEY] || { status: "missing", progress: 0 };
+}
+
+/** Downloads the speech model unless it is already there. A model the user deleted stays deleted. */
+async function ensureModel() {
+  const state = await getModelState();
+  if (state.status === "removed") return { ok: true, state };
+  return askOffscreen(MESSAGE_TYPES.OFFSCREEN_MODEL_ENSURE);
+}
+
+async function resumeInterruptedDownload() {
+  const { status } = await getModelState();
+  if (status === "downloading") await ensureModel();
+}
+
+const logModelError = (err) => console.warn("Caption model:", err);
+
+chrome.runtime.onInstalled.addListener(() => {
+  // On a metered connection, wait until captions actually need the model
+  if (navigator.connection?.saveData) return;
+  ensureModel().catch(logModelError);
+});
+
+chrome.runtime.onStartup.addListener(async () => {
+  const { status } = await getModelState();
+  if (status === "error") ensureModel().catch(logModelError);
+});
+
+// Covers the browser closing, or the extension being turned off, part-way through a download
+resumeInterruptedDownload().catch(logModelError);
 
 async function translateViaGoogle(text, sourceLang = "zh-CN", targetLang = "en") {
   const trimmed = String(text || "").trim();
@@ -81,19 +128,7 @@ async function translateViaGoogle(text, sourceLang = "zh-CN", targetLang = "en")
     .trim();
 }
 
-async function forwardProgressToTab(tabId, payload) {
-  if (!tabId) return;
-  try {
-    await chrome.tabs.sendMessage(tabId, {
-      type: MESSAGE_TYPES.WHISPER_PROGRESS,
-      ...payload,
-    });
-  } catch {
-    // Tab may have closed or navigated away
-  }
-}
-
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (!message?.type) return false;
 
   if (message.type === MESSAGE_TYPES.TRANSLATE_TEXT) {
@@ -115,62 +150,23 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
-  if (message.type === MESSAGE_TYPES.WHISPER_WARMUP) {
-    const tabId = sender?.tab?.id || null;
-    (async () => {
-      try {
-        await ensureOffscreenDocument();
-        const result = await chrome.runtime.sendMessage({
-          type: MESSAGE_TYPES.OFFSCREEN_WHISPER_WARMUP,
-          language: message.language || "zh",
-          tabId,
-        });
-        sendResponse(result || { ok: true });
-      } catch (err) {
-        sendResponse({
-          ok: false,
-          error: err?.message || "Failed to initialize Whisper",
-        });
-      }
-    })();
-    return true;
-  }
-
-  if (message.type === MESSAGE_TYPES.WHISPER_TRANSCRIBE) {
-    const tabId = sender?.tab?.id || null;
-    (async () => {
-      try {
-        await ensureOffscreenDocument();
-        const result = await chrome.runtime.sendMessage({
-          type: MESSAGE_TYPES.OFFSCREEN_WHISPER_TRANSCRIBE,
-          pcm: message.pcm,
-          sampleRate: message.sampleRate || 16000,
-          startTime: message.startTime,
-          endTime: message.endTime,
-          language: message.language || "zh",
-          tabId,
-        });
-        sendResponse(result || { ok: false, error: "Empty Whisper response" });
-      } catch (err) {
-        sendResponse({
-          ok: false,
-          error: err?.message || "Whisper transcription failed",
-        });
-      }
-    })();
-    return true;
-  }
-
-  if (message.type === MESSAGE_TYPES.WHISPER_PROGRESS) {
-    if (message.tabId) {
-      void forwardProgressToTab(message.tabId, {
-        status: message.status,
-        progress: message.progress,
-        file: message.file,
-      });
-    }
+  if (message.type === MESSAGE_TYPES.CAPTION_MODEL_STATE) {
+    void chrome.storage.local.set({ [MODEL_STATE_KEY]: message.state });
     return false;
   }
 
-  return false;
+  const modelTasks = {
+    [MESSAGE_TYPES.CAPTION_MODEL_ENSURE]: ensureModel,
+    [MESSAGE_TYPES.CAPTION_MODEL_DOWNLOAD]: () =>
+      askOffscreen(MESSAGE_TYPES.OFFSCREEN_MODEL_ENSURE),
+    [MESSAGE_TYPES.CAPTION_MODEL_DELETE]: () =>
+      askOffscreen(MESSAGE_TYPES.OFFSCREEN_MODEL_DELETE),
+  };
+  const task = modelTasks[message.type];
+  if (!task) return false;
+
+  task().then(sendResponse, (err) =>
+    sendResponse({ ok: false, error: err?.message || "Caption model failed" }),
+  );
+  return true;
 });

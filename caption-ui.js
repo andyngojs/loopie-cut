@@ -19,6 +19,12 @@
   const EVENT_REQUEST = "loopie-storyboard-request";
   const OVERLAY_ID = "loopie-caption-overlay";
   const LOOKAHEAD_CUES = 3;
+  const MODEL_STATE_KEY = "captionModel";
+  const MAX_ASR_RECONNECTS = 3;
+  const ASR_CUE_TAIL_SEC = 0.5; // Recognized cues end with the last sound, so keep them a bit longer
+  const LIVE_CUE_MIN_SEC = 2.5;
+  const LIVE_CUE_MAX_SEC = 6;
+  const LIVE_CUE_MAX_DELAY_SEC = 10;
 
   const translator = translatorLib.createTranslator();
   const stateListeners = new Set();
@@ -28,7 +34,7 @@
     showEnglish: true,
     showVietnamese: false,
     videoId: null,
-    mode: "idle", // "idle" | "loading" | "track" | "whisper"
+    mode: "idle", // "idle" | "loading" | "track" | "asr"
     statusText: "",
     cues: [],
     activeCueIndex: -1,
@@ -40,6 +46,10 @@
   let els = null;
   let boundVideoEl = null;
   let audioCapturer = null;
+  let asrPort = null;
+  let asrFailures = 0;
+  let liveCue = null; // { text, until } - a cue recognized after its own time had passed
+  let triedTrackKey = null;
   let loadGeneration = 0;
   let renderSeq = 0;
 
@@ -227,7 +237,18 @@
     }
 
     const currentTime = boundVideoEl.currentTime;
-    const { cue, index } = parser.findActiveCue(state.cues, currentTime);
+    let { cue, index } = parser.findActiveCue(state.cues, currentTime);
+    if (!cue && state.mode === "asr") {
+      ({ cue, index } = parser.findActiveCue(
+        state.cues,
+        currentTime - ASR_CUE_TAIL_SEC,
+      ));
+    }
+    if (cue) {
+      liveCue = null;
+    } else if (liveCue && performance.now() < liveCue.until) {
+      cue = liveCue;
+    }
 
     if (!cue) {
       if (state.activeCueText) {
@@ -242,25 +263,37 @@
     }
   }
 
+  function handleVideoSeeked() {
+    liveCue = null;
+    handleVideoTimeUpdate();
+  }
+
   function bindVideoElement() {
     const video = platform.getVideoElement();
     if (!video || video === boundVideoEl) return;
 
     if (boundVideoEl) {
       boundVideoEl.removeEventListener("timeupdate", handleVideoTimeUpdate);
-      boundVideoEl.removeEventListener("seeked", handleVideoTimeUpdate);
+      boundVideoEl.removeEventListener("seeked", handleVideoSeeked);
     }
 
     boundVideoEl = video;
     boundVideoEl.addEventListener("timeupdate", handleVideoTimeUpdate);
-    boundVideoEl.addEventListener("seeked", handleVideoTimeUpdate);
+    boundVideoEl.addEventListener("seeked", handleVideoSeeked);
   }
 
-  function stopWhisperCapture() {
-    if (audioCapturer) {
-      audioCapturer.stop();
-      audioCapturer = null;
-    }
+  function stopAsr() {
+    audioCapturer?.stop();
+    audioCapturer = null;
+    const port = asrPort;
+    asrPort = null;
+    port?.disconnect();
+    liveCue = null;
+  }
+
+  function getTrackKey() {
+    const track = parser.pickChineseTrack(youtubeCaptionTracks);
+    return track ? `${state.videoId}:${track.languageCode}:${track.kind || ""}` : null;
   }
 
   async function fetchYouTubeChineseCues(gen) {
@@ -340,80 +373,135 @@
     }
   }
 
-  async function startOfflineWhisper(gen) {
-    if (!audioLib) {
-      setStatus(t("captionWhisperUnsupported"));
-      return;
-    }
+  function describeModelState({ status, progress } = {}) {
+    if (status === "ready") return t("captionAsrLoading");
+    if (status === "error") return t("captionModelFailed");
+    if (status === "removed") return t("captionModelRemoved");
+    return t("captionModelProgress", { progress: `${progress || 0}%` });
+  }
 
-    const video = platform.getVideoElement();
-    if (!video) return;
+  /** Recognizes the speech on this device. Waits if the model is still being downloaded. */
+  async function startOfflineAsr(gen) {
+    state.mode = "asr";
+    setStatus(t("captionAsrLoading"));
 
-    state.mode = "whisper";
-    setStatus(t("captionWhisperLoading"));
-
+    let model = null;
     try {
-      const warmupRes = await chrome.runtime.sendMessage({
-        type: "WHISPER_WARMUP",
-        language: "chinese",
-      });
-      if (gen !== loadGeneration || !state.enabled) return;
-      if (!warmupRes?.ok) {
-        setStatus(t("captionWhisperError"));
-        return;
-      }
+      const res = await chrome.runtime.sendMessage({ type: "CAPTION_MODEL_ENSURE" });
+      if (res?.ok) model = res.state;
     } catch {
-      if (gen === loadGeneration && state.enabled) {
-        setStatus(t("captionWhisperError"));
-      }
+      // Reported below
+    }
+    if (gen !== loadGeneration || !state.enabled) return;
+
+    if (!model) {
+      setStatus(t("captionAsrError"));
+    } else if (model.status === "ready") {
+      connectAsr(gen);
+    } else {
+      setStatus(describeModelState(model)); // handleModelState() continues from here
+    }
+  }
+
+  function handleModelState(model) {
+    if (!state.enabled || state.mode !== "asr" || asrPort) return;
+    if (model?.status === "ready") connectAsr(loadGeneration);
+    else setStatus(describeModelState(model));
+  }
+
+  function connectAsr(gen) {
+    const video = platform.getVideoElement();
+    if (!video || !audioLib) {
+      setStatus(t("captionAsrUnsupported"));
       return;
     }
 
-    setStatus(t("captionWhisperListening"));
+    stopAsr();
+    setStatus(t("captionAsrLoading"));
+    const port = chrome.runtime.connect({ name: "loopie-asr" });
+    asrPort = port;
 
-    stopWhisperCapture();
-    audioCapturer = audioLib.createAudioChunkCapturer({
-      video,
-      isAdPlaying: () => Boolean(looper?.isAdPlaying?.()),
-      onChunk: async ({ pcm, sampleRate, startTime, endTime }) => {
-        if (gen !== loadGeneration || !state.enabled) return;
-        try {
-          const res = await chrome.runtime.sendMessage({
-            type: "WHISPER_TRANSCRIBE",
-            pcm,
-            sampleRate,
-            startTime,
-            endTime,
-            language: "chinese",
-          });
-          if (gen !== loadGeneration || !state.enabled) return;
-          if (res?.ok && res.text) {
-            setStatus("");
-            state.cues = parser.upsertAsrCue(state.cues, {
-              start: startTime,
-              end: endTime + 1.5,
-              text: res.text,
-            });
-            state.activeCueIndex = -1;
-            void renderCueText(res.text, -1);
-          }
-        } catch {
-          // Ignore transient chunk errors
-        }
-      },
-      onError: () => {
-        if (gen === loadGeneration && state.enabled) {
-          setStatus(t("captionWhisperError"));
-        }
-      },
+    port.onMessage.addListener((message) => {
+      if (port !== asrPort) return;
+      if (message.type === "ready") {
+        asrFailures = 0;
+        setStatus(t("captionAsrListening"));
+      } else if (message.type === "cue") {
+        addAsrCue(message);
+      } else if (message.type === "error") {
+        setStatus(t("captionAsrError"));
+      }
     });
 
+    port.onDisconnect.addListener(() => {
+      if (port !== asrPort) return;
+      stopAsr();
+      void handleAsrDisconnect(gen);
+    });
+
+    audioCapturer = audioLib.createAudioCapturer({
+      video,
+      isAdPlaying: () => Boolean(looper?.isAdPlaying?.()),
+      onAudio: (block) => port.postMessage({ type: "audio", ...block }),
+      onBreak: ({ time }) => port.postMessage({ type: "flush", time }),
+      onError: () => {
+        stopAsr();
+        setStatus(t("captionAsrUnsupported"));
+      },
+    });
     audioCapturer.start();
+  }
+
+  async function handleAsrDisconnect(gen) {
+    let model = null;
+    try {
+      model = (await chrome.storage.local.get(MODEL_STATE_KEY))[MODEL_STATE_KEY];
+    } catch {
+      return; // The extension was reloaded or removed
+    }
+    if (gen !== loadGeneration || !state.enabled) return;
+
+    if (model?.status === "removed") {
+      setStatus(describeModelState(model));
+      return;
+    }
+    asrFailures += 1;
+    if (asrFailures > MAX_ASR_RECONNECTS) {
+      setStatus(t("captionAsrError"));
+      return;
+    }
+    setTimeout(() => {
+      if (gen === loadGeneration && state.enabled && !asrPort) {
+        void startOfflineAsr(gen);
+      }
+    }, 1000);
+  }
+
+  function addAsrCue({ start, end, text }) {
+    // Speech in another language comes out as non-Chinese text
+    if (!parser.hasChineseChars(text)) return;
+    if (state.statusText) setStatus("");
+
+    state.cues = parser.upsertAsrCue(state.cues, { start, end, text });
+    state.activeCueIndex = -1;
+
+    // Speech can only be recognized after it was spoken, so the first time around the caption is
+    // shown late. When the segment loops, the stored cue is shown in time with the audio.
+    const lateBy = (boundVideoEl?.currentTime ?? 0) - end;
+    if (lateBy >= 0 && lateBy < LIVE_CUE_MAX_DELAY_SEC) {
+      const holdSec = Math.min(Math.max(end - start, LIVE_CUE_MIN_SEC), LIVE_CUE_MAX_SEC);
+      liveCue = {
+        text: parser.normalizeCueText(text),
+        until: performance.now() + holdSec * 1000,
+      };
+    }
+    handleVideoTimeUpdate();
   }
 
   async function startForCurrentVideo() {
     const gen = ++loadGeneration;
-    stopWhisperCapture();
+    stopAsr();
+    asrFailures = 0;
     clearLines();
     state.cues = [];
 
@@ -428,6 +516,7 @@
 
     state.mode = "loading";
     setStatus(t("captionLoading"));
+    triedTrackKey = getTrackKey();
 
     const cues =
       platform.id === "youtube"
@@ -444,8 +533,8 @@
       return;
     }
 
-    // No built-in Chinese subtitle track -> fall back to Offline On-Device Whisper
-    await startOfflineWhisper(gen);
+    // No built-in Chinese subtitle track -> recognize the speech on this device
+    await startOfflineAsr(gen);
   }
 
   async function setEnabled(enabled, { fromUserGesture = false } = {}) {
@@ -472,7 +561,7 @@
       void startForCurrentVideo();
     } else {
       loadGeneration += 1;
-      stopWhisperCapture();
+      stopAsr();
       clearLines();
       state.mode = "idle";
       setStatus("");
@@ -496,32 +585,22 @@
     if (!detail) return;
     if (Array.isArray(detail.captionTracks)) {
       youtubeCaptionTracks = detail.captionTracks;
-      if (state.enabled && state.mode !== "track" && youtubeCaptionTracks.length > 0) {
+      // This event repeats for the same video, so only restart for a track not tried yet
+      const key = getTrackKey();
+      if (state.enabled && state.mode !== "track" && key && key !== triedTrackKey) {
         void startForCurrentVideo();
       }
     }
   });
 
-  // Listen for Whisper model download progress from background.js
-  if (typeof chrome !== "undefined" && chrome.runtime?.onMessage) {
-    chrome.runtime.onMessage.addListener((message) => {
-      if (message?.type !== "WHISPER_PROGRESS" || !state.enabled) return;
-      if (state.mode !== "whisper") return;
-
-      if (message.status === "ready") {
-        setStatus(t("captionWhisperListening"));
-      } else if (typeof message.progress === "number" && message.progress > 0) {
-        setStatus(
-          t("captionWhisperProgress", { progress: `${message.progress}%` }),
-        );
-      }
-    });
-  }
-
   // Sync preferences with Popup & other tabs
   if (typeof chrome !== "undefined" && chrome.storage?.onChanged) {
     chrome.storage.onChanged.addListener((changes, areaName) => {
       if (areaName !== "local") return;
+
+      if (MODEL_STATE_KEY in changes) {
+        handleModelState(changes[MODEL_STATE_KEY].newValue);
+      }
 
       let prefsChanged = false;
       if (STORAGE_KEYS.SHOW_EN in changes) {

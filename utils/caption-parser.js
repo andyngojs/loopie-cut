@@ -185,9 +185,13 @@
     const text = normalizeCueText(newCue.text);
     if (!text) return cues;
 
-    const filtered = cues.filter(
-      (c) => Math.abs(c.start - newCue.start) > 0.75,
-    );
+    // Hearing the same speech again replaces the old cue; neighbouring sentences are kept
+    const filtered = cues.filter((c) => {
+      const overlap =
+        Math.min(c.end, newCue.end) - Math.max(c.start, newCue.start);
+      const shorter = Math.min(c.end - c.start, newCue.end - newCue.start);
+      return overlap <= shorter / 2;
+    });
     filtered.push({ start: newCue.start, end: newCue.end, text });
     filtered.sort((a, b) => a.start - b.start);
     return filtered;

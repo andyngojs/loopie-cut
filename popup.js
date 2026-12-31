@@ -8,12 +8,16 @@ const TIMELINE_ENABLED_KEY = "showTimelineUI";
 const CAPTION_ENABLED_KEY = "captionEnabled";
 const CAPTION_SHOW_EN_KEY = "captionShowEnglish";
 const CAPTION_SHOW_VI_KEY = "captionShowVietnamese";
+const CAPTION_MODEL_KEY = "captionModel";
+const CAPTION_MODEL_SIZE = "239 MB";
 
 const MESSAGE_TYPES = {
   GET_STATUS: "GET_STATUS",
   START_LOOP: "START_LOOP",
   STOP_LOOP: "STOP_LOOP",
   STATE_CHANGED: "STATE_CHANGED",
+  CAPTION_MODEL_DOWNLOAD: "CAPTION_MODEL_DOWNLOAD",
+  CAPTION_MODEL_DELETE: "CAPTION_MODEL_DELETE",
 };
 
 const CSS_CLASSES = {
@@ -45,6 +49,8 @@ const dom = {
   captionViOption: document.getElementById("captionViOption"),
   captionShowEn: document.getElementById("captionShowEn"),
   captionShowVi: document.getElementById("captionShowVi"),
+  captionModelStatus: document.getElementById("captionModelStatus"),
+  captionModelBtn: document.getElementById("captionModelBtn"),
   languageSelect: document.getElementById("languageSelect"),
   loopBtn: document.getElementById("loopBtn"),
   statusBadge: document.getElementById("statusBadge"),
@@ -57,6 +63,7 @@ let videoDuration = NaN;
 let activeLoopState = null;
 let isPlayerReady = false;
 let activeTabId = null;
+let captionModel = null; // { status, progress }, written by background.js
 
 function renderMessage(text, variant = "info") {
   dom.messageEl.textContent = text;
@@ -150,6 +157,37 @@ function renderCaptionOptions() {
   dom.captionEnOption?.classList.toggle("looper__checkbox--hidden", isVi);
 }
 
+function renderCaptionModel() {
+  const status = captionModel?.status;
+  const views = {
+    downloading: ["captionModelStatusDownloading", "captionModelCancel"],
+    ready: ["captionModelStatusReady", "captionModelDelete"],
+    error: ["captionModelStatusError", "captionModelRetry"],
+  };
+  const [statusKey, buttonKey] = views[status] || [
+    "captionModelStatusMissing",
+    "captionModelDownload",
+  ];
+  dom.captionModelStatus.textContent = t(statusKey, {
+    progress: `${captionModel?.progress || 0}%`,
+    size: CAPTION_MODEL_SIZE,
+  });
+  dom.captionModelBtn.textContent = t(buttonKey);
+}
+
+async function handleCaptionModelClick() {
+  const hasFiles = ["ready", "downloading"].includes(captionModel?.status);
+  try {
+    await chrome.runtime.sendMessage({
+      type: hasFiles
+        ? MESSAGE_TYPES.CAPTION_MODEL_DELETE
+        : MESSAGE_TYPES.CAPTION_MODEL_DOWNLOAD,
+    });
+  } catch (err) {
+    console.warn("Could not update the speech model:", err);
+  }
+}
+
 async function restoreInputs() {
   try {
     const saved = await chrome.storage.local.get({
@@ -158,7 +196,11 @@ async function restoreInputs() {
       [CAPTION_ENABLED_KEY]: false,
       [CAPTION_SHOW_EN_KEY]: true,
       [CAPTION_SHOW_VI_KEY]: false,
+      [CAPTION_MODEL_KEY]: null,
     });
+
+    captionModel = saved[CAPTION_MODEL_KEY];
+    renderCaptionModel();
 
     dom.timelineToggle.checked = Boolean(saved[TIMELINE_ENABLED_KEY]);
     if (dom.captionToggle) {
@@ -202,6 +244,7 @@ async function saveLanguagePreference(preference) {
   document.documentElement.lang = i18n.getLanguage();
   i18n.applyDomTranslations(document);
   renderCaptionOptions();
+  renderCaptionModel();
 
   try {
     await chrome.storage.local.set({
@@ -403,6 +446,12 @@ dom.captionShowEn?.addEventListener("change", (event) => {
 });
 dom.captionShowVi?.addEventListener("change", (event) => {
   void saveCaptionSetting(CAPTION_SHOW_VI_KEY, event.target.checked);
+});
+dom.captionModelBtn.addEventListener("click", () => void handleCaptionModelClick());
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName !== "local" || !(CAPTION_MODEL_KEY in changes)) return;
+  captionModel = changes[CAPTION_MODEL_KEY].newValue;
+  renderCaptionModel();
 });
 dom.languageSelect.addEventListener("change", (event) => {
   void saveLanguagePreference(event.target.value);

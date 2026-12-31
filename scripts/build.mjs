@@ -21,6 +21,17 @@ const POPUP_SCRIPTS = [
   "popup.js",
 ];
 
+// Loaded by path at runtime (offscreen page, workers, WebAssembly), so the manifest does not list them
+const OFFSCREEN_HTML = "offscreen/asr.html";
+const OFFSCREEN_SCRIPTS = [
+  "offscreen/asr-model.js",
+  "offscreen/asr.js",
+  "offscreen/asr-worker.js",
+  "offscreen/model-download-worker.js",
+  "offscreen/sample-clock.js",
+];
+const OFFSCREEN_VENDOR_DIR = "vendor/sherpa-onnx";
+
 const EXTRA_CSS_FILES = ["assets/css/styles.css"];
 
 function ensureDir(dirPath) {
@@ -113,8 +124,23 @@ function copyIcons() {
   }
 }
 
+async function buildBackgroundAndOffscreen(manifest) {
+  for (const file of [manifest.background.service_worker, ...OFFSCREEN_SCRIPTS]) {
+    writeDist(file, await buildJsBundle([file], { wrapIife: false }));
+  }
+  copyDist(OFFSCREEN_HTML);
+  for (const name of fs.readdirSync(path.join(ROOT, OFFSCREEN_VENDOR_DIR))) {
+    copyDist(path.join(OFFSCREEN_VENDOR_DIR, name));
+  }
+}
+
 function verifyDist(manifest) {
-  const referencedFiles = new Set();
+  const backgroundScript = manifest.background?.service_worker;
+  const referencedFiles = new Set([
+    OFFSCREEN_HTML,
+    ...OFFSCREEN_SCRIPTS,
+    ...(backgroundScript ? [backgroundScript] : []),
+  ]);
 
   if (manifest.action?.default_popup) {
     referencedFiles.add(manifest.action.default_popup);
@@ -138,7 +164,7 @@ function verifyDist(manifest) {
   }
 
   // Verify JS syntax & Manifest V3 CSP compliance (no eval / new Function)
-  const jsToVerify = new Set(["popup.js"]);
+  const jsToVerify = new Set(["popup.js", backgroundScript, ...OFFSCREEN_SCRIPTS]);
   for (const cs of manifest.content_scripts || []) {
     for (const jsPath of cs.js || []) {
       if (!jsPath.startsWith("vendor/")) {
@@ -242,6 +268,8 @@ async function main() {
   // 2. Bundle & minify popup scripts
   const popupBundle = await buildJsBundle(POPUP_SCRIPTS, { wrapIife: true });
   writeDist("popup.js", popupBundle);
+
+  await buildBackgroundAndOffscreen(manifest);
 
   // 3. Minify all CSS files referenced by popup & manifest, copy icons, rewrite manifest.json
   const cssFiles = new Set(EXTRA_CSS_FILES);

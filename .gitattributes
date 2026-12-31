@@ -1,0 +1,2 @@
+# Loaded byte for byte at runtime, so line endings must not be converted
+vendor/sherpa-onnx/** -text

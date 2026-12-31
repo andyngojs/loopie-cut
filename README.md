@@ -27,10 +27,14 @@ A browser extension that lets you **trim**, **loop**, and **download (MP4 / MP3)
 5. **YouTube Shorts Download (MP4 & MP3)**
    - Adds a **Download** button under **Share** in the Shorts action bar; clicking it opens a tooltip with **MP4** and **MP3**.
    - Captures the whole Short once in real time, with progress on the button. Click again or swipe to another Short to cancel.
-6. **Multi-Language Support (i18n)**
+6. **Chinese Captions (Chinese + Pinyin + English / Vietnamese)**
+   - Uses the video's own Chinese subtitles when available. Otherwise it recognizes the speech on your device with [SenseVoice](https://github.com/FunAudioLLM/SenseVoice), including on muted videos.
+   - The first time a sentence plays, its caption appears just after it was spoken. When the segment loops, captions are in sync.
+   - The speech model (239 MB) downloads in the background after installing. The popup shows its progress and can delete it; uninstalling the extension removes it too.
+7. **Multi-Language Support (i18n)**
    - Defaults to the browser's UI language (`Auto (Browser)`).
    - Switchable between **English** and **Tiếng Việt** in the popup, syncing live across open YouTube tabs.
-7. **UI Protection & Persistence**
+8. **UI Protection & Persistence**
    - Blocks right-click context menu and inspect shortcuts (`F12`, `Ctrl/Cmd+Shift+I/J/C`, `Ctrl+U`) on the extension popup (and right-click on the on-page timeline bar).
    - Persists inputs and preferences in `chrome.storage.local`.
 

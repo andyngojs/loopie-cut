@@ -7,6 +7,7 @@ const pinyinPro = require("../vendor/pinyin-pro.min.js");
 const parser = require("../utils/caption-parser.js");
 const translatorLib = require("../utils/caption-translator.js");
 const audioLib = require("../utils/caption-audio.js");
+const { createSampleClock } = require("../offscreen/sample-clock.js");
 
 test("toPinyin converts Chinese text with tone marks and skips non-Chinese", () => {
   assert.equal(parser.hasChineseChars("今天天气真好"), true);
@@ -168,36 +169,96 @@ test("createTranslator uses native Translator first, falls back to Google Transl
   assert.equal(fallbackCalled, false);
 });
 
-test("downsampleBuffer and computeRms process PCM audio accurately", () => {
+test("downsampleBuffer and encodePcm16 convert PCM audio accurately", () => {
   const input = new Float32Array(48000).fill(0.5);
   const down = audioLib.downsampleBuffer(input, 48000, 16000);
   assert.equal(down.length, 16000);
   assert.ok(Math.abs(down[0] - 0.5) < 0.001);
-  assert.ok(Math.abs(audioLib.computeRms(down) - 0.5) < 0.001);
-  assert.equal(audioLib.computeRms(new Float32Array(100)), 0);
+
+  const bytes = Buffer.from(
+    audioLib.encodePcm16(new Float32Array([0, 1, -1, 2])),
+    "base64",
+  );
+  assert.deepEqual(
+    [0, 2, 4, 6].map((offset) => bytes.readInt16LE(offset)),
+    [0, 32767, -32767, 32767],
+  );
 });
 
-test("manifest.json declares offscreen, service worker, wasm CSP, and all Whisper/caption assets exist", () => {
+test("createCoverage remembers heard ranges without covering the next block", () => {
+  const coverage = audioLib.createCoverage();
+  coverage.add(10, 10.25);
+  assert.equal(coverage.has(10), true);
+  assert.equal(coverage.has(10.25), false);
+
+  coverage.add(10.25, 12);
+  assert.equal(coverage.has(11), true);
+  assert.equal(coverage.has(12.5), false);
+
+  coverage.add(20, 21);
+  assert.equal(coverage.has(15), false);
+  coverage.add(11.9, 20.1);
+  assert.equal(coverage.has(15), true);
+});
+
+test("upsertAsrCue replaces repeated speech but keeps close neighbours", () => {
+  let cues = parser.upsertAsrCue([], { start: 1, end: 1.5, text: "好" });
+  cues = parser.upsertAsrCue(cues, { start: 1.6, end: 2.1, text: "是的" });
+  assert.deepEqual(cues.map((c) => c.text), ["好", "是的"]);
+
+  cues = parser.upsertAsrCue(cues, { start: 1.55, end: 2.2, text: "是的呀" });
+  assert.deepEqual(cues.map((c) => c.text), ["好", "是的呀"]);
+});
+
+test("createSampleClock maps audio samples to video time across gaps and speeds", () => {
+  const clock = createSampleClock();
+  clock.add(16000, 5, 6); // 1x
+  clock.add(16000, 8, 10); // Resumed later, at 2x
+  assert.equal(clock.toTime(0), 5);
+  assert.equal(clock.toTime(8000), 5.5);
+  assert.equal(clock.toTime(16000), 8);
+  assert.equal(clock.toTime(24000), 9);
+  assert.equal(clock.toTime(32000), 10);
+
+  clock.forgetBefore(16000);
+  clock.add(16000, 1, 2);
+  assert.equal(clock.toTime(24000), 9);
+  assert.equal(clock.toTime(40000), 1.5);
+});
+
+test("manifest and offscreen files needed for offline speech recognition are in place", () => {
   const rootDir = path.resolve(__dirname, "..");
-  const manifest = JSON.parse(
-    fs.readFileSync(path.join(rootDir, "manifest.json"), "utf8"),
-  );
+  const read = (rel) => fs.readFileSync(path.join(rootDir, rel), "utf8");
+  const manifest = JSON.parse(read("manifest.json"));
 
   assert.ok(manifest.permissions.includes("offscreen"));
+  assert.ok(manifest.permissions.includes("unlimitedStorage"));
   assert.equal(manifest.background?.service_worker, "background.js");
   assert.ok(
     manifest.content_security_policy?.extension_pages?.includes("wasm-unsafe-eval"),
   );
 
+  for (const { js } of manifest.content_scripts) {
+    assert.equal(new Set(js).size, js.length, "A content script is listed twice");
+  }
+
+  const offscreenScripts = fs
+    .readdirSync(path.join(rootDir, "offscreen"))
+    .filter((name) => name.endsWith(".js"));
+  const buildScript = read("scripts/build.mjs");
+  for (const name of offscreenScripts) {
+    assert.ok(buildScript.includes(`"offscreen/${name}"`), `Not built: ${name}`);
+  }
+
   for (const rel of [
-    "background.js",
-    "offscreen/whisper.html",
-    "offscreen/whisper.js",
-    "offscreen/whisper-worker.js",
+    "offscreen/asr.html",
     "vendor/pinyin-pro.min.js",
-    "vendor/transformers/transformers.min.js",
-    "vendor/transformers/ort-wasm-simd-threaded.jsep.mjs",
-    "vendor/transformers/ort-wasm-simd-threaded.jsep.wasm",
+    "vendor/sherpa-onnx/sherpa-onnx-wasm-main-vad-asr.js",
+    "vendor/sherpa-onnx/sherpa-onnx-wasm-main-vad-asr.wasm",
+    "vendor/sherpa-onnx/sherpa-onnx-asr.js",
+    "vendor/sherpa-onnx/sherpa-onnx-vad.js",
+    "vendor/sherpa-onnx/silero_vad.onnx",
+    "vendor/sherpa-onnx/tokens.txt",
   ]) {
     assert.ok(fs.existsSync(path.join(rootDir, rel)), `Missing asset: ${rel}`);
   }

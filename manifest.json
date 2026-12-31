@@ -3,14 +3,8 @@
   "name": "LoopieCut",
   "version": "1.1.0",
   "description": "Cut, loop, and download any YouTube or Bilibili moment with an on-page timeline—ad-free loop timing, storyboard preview, zoom, MP4 & MP3 export.",
-  "permissions": ["storage", "offscreen"],
-  "host_permissions": [
-    "https://translate.googleapis.com/*",
-    "https://huggingface.co/*",
-    "https://cdn-lfs.huggingface.co/*",
-    "https://cdn-lfs-us-1.huggingface.co/*",
-    "https://cdn-lfs.hf.co/*"
-  ],
+  "permissions": ["storage", "unlimitedStorage", "offscreen"],
+  "host_permissions": ["https://translate.googleapis.com/*"],
   "background": {
     "service_worker": "background.js"
   },
@@ -72,7 +66,6 @@
         "content.js",
         "segment-downloader.js",
         "storyboard-ui.js",
-        "timeline-ui.js",
         "shorts-ui.js",
         "caption-ui.js",
         "timeline-ui.js"

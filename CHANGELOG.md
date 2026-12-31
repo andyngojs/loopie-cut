@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - YouTube Shorts download (`shorts-ui.js`, `assets/css/shorts.css`): a **Download** button under **Share** in the Shorts action bar opens a tooltip with **MP4** and **MP3**, shows progress while the whole Short is captured, and cancels on click or swipe.
 
+- Chinese captions (`caption-ui.js`, `background.js`, `offscreen/`): an overlay with Chinese, Pinyin, and English / Vietnamese translations. Uses the video's own Chinese subtitles when available, and otherwise recognizes the speech on the device with SenseVoice, including on muted videos. Captions of a looping segment are recognized once and then shown in sync.
+- Background download of the 239 MB speech model on install, with resume, integrity check, and progress and **Download** / **Delete** controls in the popup. Chrome removes the model when the extension is uninstalled.
+
 ### Fixed
 
 - Pause segment capture during ads and while the video is paused, so neither ends up in the downloaded file.

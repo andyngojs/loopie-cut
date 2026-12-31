@@ -229,6 +229,31 @@ body {
   display: none;
 }
 
+.looper__caption-model {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px 0;
+  font-size: 11px;
+  color: var(--color-muted);
+}
+
+.looper__link-btn {
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-accent);
+  cursor: pointer;
+}
+
+.looper__link-btn:hover {
+  text-decoration: underline;
+}
+
 .looper__checkbox {
   display: inline-flex;
   align-items: center;
