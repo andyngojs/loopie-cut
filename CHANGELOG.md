@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Pause segment capture during ads and while the video is paused, so neither ends up in the downloaded file.
+- Disable the popup's start / end time inputs and **Now** buttons while a segment is looping.
 - Resolve the visible Shorts player instead of the hidden watch-page player on `/shorts/` pages.
 - Show the finalizing state while a download is being processed, and stop cancelling during preparation from throwing an error.
 

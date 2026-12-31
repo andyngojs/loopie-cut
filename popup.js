@@ -46,6 +46,7 @@ const dom = {
 
 let videoDuration = NaN;
 let activeLoopState = null;
+let isPlayerReady = false;
 let activeTabId = null;
 
 function renderMessage(text, variant = "info") {
@@ -61,6 +62,7 @@ function renderMessage(text, variant = "info") {
 
 function renderLoopState(activeLoop, { isAdPlaying = false } = {}) {
   activeLoopState = activeLoop || null;
+  updateControls();
 
   if (activeLoopState && isAdPlaying) {
     dom.statusBadge.textContent = t("statusPausedAd");
@@ -98,10 +100,19 @@ function renderLoopState(activeLoop, { isAdPlaying = false } = {}) {
   dom.loopBtn.className = `${CSS_CLASSES.btnBase} ${CSS_CLASSES.btnPrimary}`;
 }
 
+function updateControls() {
+  // The range cannot be edited while it is looping
+  const isLooping = Boolean(activeLoopState);
+  dom.startInput.disabled = isLooping;
+  dom.endInput.disabled = isLooping;
+  dom.setStartCurrentBtn.disabled = isLooping || !isPlayerReady;
+  dom.setEndCurrentBtn.disabled = isLooping || !isPlayerReady;
+  dom.loopBtn.disabled = !isPlayerReady;
+}
+
 function setControlsEnabled(enabled) {
-  dom.loopBtn.disabled = !enabled;
-  dom.setStartCurrentBtn.disabled = !enabled;
-  dom.setEndCurrentBtn.disabled = !enabled;
+  isPlayerReady = enabled;
+  updateControls();
 }
 
 async function saveInputs() {

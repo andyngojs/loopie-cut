@@ -196,6 +196,11 @@ body {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 20%, transparent);
 }
 
+.looper__input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .looper__hint {
   margin: 0;
   font-size: 11px;
