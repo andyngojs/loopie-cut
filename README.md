@@ -24,10 +24,13 @@ A browser extension that lets you **trim**, **loop**, and **download (MP4 / MP3)
      - **Video (MP4)**: Matches the active YouTube player's resolution (`720p`, `1080p`, `1440p`, `4K`, etc.) with scaled bitrate (up to 35 Mbps), falling back to WebM if needed.
      - **Audio (MP3)**: Extracts the audio track and encodes a 192 kbps `.mp3` file using `lamejs`.
    - Displays percentage progress (`0%`–`100%`) and locks YouTube's native play button, progress bar, and playback/seek shortcuts while downloading.
-5. **Multi-Language Support (i18n)**
+5. **YouTube Shorts Download (MP4 & MP3)**
+   - Adds a **Download** button under **Share** in the Shorts action bar; clicking it opens a tooltip with **MP4** and **MP3**.
+   - Captures the whole Short once in real time, with progress on the button. Click again or swipe to another Short to cancel.
+6. **Multi-Language Support (i18n)**
    - Defaults to the browser's UI language (`Auto (Browser)`).
    - Switchable between **English** and **Tiếng Việt** in the popup, syncing live across open YouTube tabs.
-6. **UI Protection & Persistence**
+7. **UI Protection & Persistence**
    - Blocks right-click context menu and inspect shortcuts (`F12`, `Ctrl/Cmd+Shift+I/J/C`, `Ctrl+U`) on the extension popup (and right-click on the on-page timeline bar).
    - Persists inputs and preferences in `chrome.storage.local`.
 

@@ -33,7 +33,11 @@
         "*://*.bilibili.com/*",
         "*://*.bilibili.tv/*"
       ],
-      "css": ["assets/css/timeline.css", "assets/css/storyboard.css"],
+      "css": [
+        "assets/css/timeline.css",
+        "assets/css/storyboard.css",
+        "assets/css/shorts.css"
+      ],
       "js": [
         "vendor/lame.min.js",
         "utils/locales/en.js",
@@ -50,7 +54,8 @@
         "content.js",
         "segment-downloader.js",
         "storyboard-ui.js",
-        "timeline-ui.js"
+        "timeline-ui.js",
+        "shorts-ui.js"
       ],
       "run_at": "document_idle"
     }

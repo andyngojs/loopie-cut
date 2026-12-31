@@ -89,6 +89,18 @@
     return cleaned || fallback;
   }
 
+  /**
+   * Detects a looping video wrapping from its end back to its start.
+   * A backwards jump from anywhere else (seek, source change) is not a wrap.
+   */
+  function hasLoopedBack(previousTime, currentTime, endTime) {
+    const NEAR_END_SEC = 1;
+    return (
+      currentTime < previousTime && previousTime >= endTime - NEAR_END_SEC &&
+      currentTime < endTime / 2
+    );
+  }
+
   function triggerBlobDownload(blob, filename) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -265,6 +277,7 @@
     formatTime,
     formatFilenameTime,
     sanitizeFilename,
+    hasLoopedBack,
     triggerBlobDownload,
     getVideoBitrateForHeight,
     pickSupportedRecorderMime,

@@ -143,8 +143,12 @@
     return options;
   }
 
-  function buildOutputFilename(elapsed, extension) {
-    const baseName = utils.sanitizeFilename(document.title);
+  function buildOutputFilename({ title, fullVideoId }, elapsed, extension) {
+    if (fullVideoId) {
+      const fallback = `youtube-short-${fullVideoId}`;
+      return `${utils.sanitizeFilename(title, fallback)}.${extension}`;
+    }
+    const baseName = utils.sanitizeFilename(title);
     const elapsedLabel = utils.formatFilenameTime(elapsed);
     return `${baseName}_${elapsedLabel}.${extension}`;
   }
@@ -190,7 +194,9 @@
       current.video.removeEventListener("pause", current.onVideoPause);
       current.video.removeEventListener("play", current.onVideoPlay);
       current.video.removeEventListener("ended", current.onVideoEnded);
+      current.video.removeEventListener("emptied", current.onVideoEmptied);
       current.video.playbackRate = current.originalPlaybackRate;
+      current.video.loop = current.originalLoop;
     }
 
     if (current.stream) {
@@ -242,7 +248,16 @@
     resetState();
   }
 
-  async function startDownload(startTime, endTime, format = "video") {
+  /**
+   * Records [startTime, endTime]. When fullVideoId is set, the whole looping
+   * video (a Short) is recorded once and playback resumes afterwards.
+   */
+  async function startDownload(
+    startTime,
+    endTime,
+    format = "video",
+    { fullVideoId = null } = {},
+  ) {
     if (session || state.status !== DOWNLOAD_STATUS.IDLE) {
       return { ok: false, error: t("errAlreadyDownloading") };
     }
@@ -305,6 +320,8 @@
       error: null,
     });
 
+    // Read the title now: it changes if the user navigates while finalizing
+    const naming = { title: document.title, fullVideoId };
     const originalPlaybackRate = video.playbackRate || 1;
     video.playbackRate = 1;
 
@@ -313,7 +330,7 @@
     // Guard against cancellation or ad starting during seek
     if (state.status !== DOWNLOAD_STATUS.PREPARING) {
       video.playbackRate = originalPlaybackRate;
-      return { ok: false, error: t("errDownloadCancelled") };
+      return { ok: false, cancelled: true, error: t("errDownloadCancelled") };
     }
 
     if (looper.isAdPlaying()) {
@@ -375,6 +392,7 @@
     }
 
     const chunks = [];
+    let previousTime = start;
 
     const currentSession = {
       video,
@@ -384,14 +402,25 @@
       startTime: start,
       endTime: end,
       originalPlaybackRate,
+      originalLoop: video.loop,
       cancelled: false,
       stopping: false,
       onTimeUpdate: () => {
         if (!session || session.stopping || looper.isAdPlaying()) return;
-        const elapsed = utils.clamp(video.currentTime - start, 0, total);
+        const { currentTime } = video;
+        if (fullVideoId && utils.hasLoopedBack(previousTime, currentTime, end)) {
+          finishRecording();
+          return;
+        }
+        previousTime = currentTime;
+        // YouTube turns looping back on; keep it off so "ended" fires on time
+        if (fullVideoId) video.loop = false;
+
+        const elapsed = utils.clamp(currentTime - start, 0, total);
         setState({ elapsed });
 
-        if (video.currentTime >= end - END_THRESHOLD_SEC) {
+        // A full video stops on "ended" so its last frames are kept
+        if (!fullVideoId && currentTime >= end - END_THRESHOLD_SEC) {
           video.pause();
           finishRecording();
         }
@@ -415,6 +444,10 @@
         if (!session || session.stopping || looper.isAdPlaying()) return;
         finishRecording();
       },
+      onVideoEmptied: () => {
+        // The player loaded another video into the same element (e.g. a swipe)
+        if (fullVideoId) cancelDownload();
+      },
     };
 
     session = currentSession;
@@ -435,6 +468,10 @@
       const recordedElapsed = state.elapsed > 0 ? state.elapsed : total;
       cleanupSession();
 
+      if (fullVideoId && !wasCancelled) {
+        Promise.resolve(video.play()).catch(() => {});
+      }
+
       if (wasCancelled) {
         resetState();
         return;
@@ -452,7 +489,7 @@
             type: recorder.mimeType || mime.mimeType || "audio/webm",
           });
           const mp3Blob = await utils.encodeAudioBlobToMp3(rawAudioBlob, 192);
-          const filename = buildOutputFilename(recordedElapsed, "mp3");
+          const filename = buildOutputFilename(naming, recordedElapsed, "mp3");
           utils.triggerBlobDownload(mp3Blob, filename);
           resetState();
         } catch (err) {
@@ -465,7 +502,7 @@
       const blobType = recorder.mimeType || mime.mimeType || "video/mp4";
       const extension = blobType.includes("mp4") ? "mp4" : "webm";
       const blob = new Blob(chunks, { type: blobType });
-      const filename = buildOutputFilename(recordedElapsed, extension);
+      const filename = buildOutputFilename(naming, recordedElapsed, extension);
 
       utils.triggerBlobDownload(blob, filename);
       resetState();
@@ -475,6 +512,8 @@
     video.addEventListener("pause", currentSession.onVideoPause);
     video.addEventListener("play", currentSession.onVideoPlay);
     video.addEventListener("ended", currentSession.onVideoEnded);
+    video.addEventListener("emptied", currentSession.onVideoEmptied);
+    if (fullVideoId) video.loop = false;
 
     try {
       recorder.start(250);
@@ -487,6 +526,18 @@
       resetState(error);
       return { ok: false, error };
     }
+  }
+
+  /**
+   * Records the current Short from start to finish.
+   */
+  function startFullDownload(format = "video") {
+    const fullVideoId = platform.getShortsId?.();
+    const duration = looper.getVideoElement()?.duration;
+    if (!fullVideoId || !Number.isFinite(duration)) {
+      return Promise.resolve({ ok: false, error: t("msgPlayerNotFound") });
+    }
+    return startDownload(0, duration, format, { fullVideoId });
   }
 
   looper.subscribe((looperStatus) => {
@@ -522,6 +573,7 @@
   window.__segmentDownloader = {
     STATUS: DOWNLOAD_STATUS,
     startDownload,
+    startFullDownload,
     cancelDownload,
     getState,
     subscribe,
